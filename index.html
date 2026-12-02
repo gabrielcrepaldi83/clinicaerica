@@ -2278,8 +2278,19 @@
         return f;
       });
       state.attachments = attRes.data || [];
-      await loadPersonalEventsFromSupabase();
-      await loadPreRegistrations();
+      try { await loadPersonalEventsFromSupabase(); } catch (_e) {}
+      try { await loadPreRegistrations(); } catch (_e) {}
+      await applyConfigToUI();
+      renderDashboard();
+      renderPatients();
+      renderWeeklyAgenda();
+      renderSessions();
+      renderInstruments();
+      renderFinance();
+      populatePatientSelects();
+      fillDocTemplate();
+    }
+
     // PRÉ-CADASTROS PÚBLICOS E APROVAÇÃO
     let preRegistrationsCache = [];
 
@@ -2384,17 +2395,6 @@
     }
 
 
-
-      await applyConfigToUI();
-      renderDashboard();
-      renderPatients();
-      renderWeeklyAgenda();
-      renderSessions();
-      renderInstruments();
-      renderFinance();
-      populatePatientSelects();
-      fillDocTemplate();
-    }
 
     const LOGO_STORAGE_KEY = 'anota_psi_practitioner_logo_dataurl';
     let pendingLogoDataUrl = null;
