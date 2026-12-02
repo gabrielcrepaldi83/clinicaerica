@@ -996,7 +996,7 @@
               <input id="cfg-pix" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">PIN de Bloqueio (Inatividade 5 min)</label>
+              <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">PIN de Tela (Privacidade Local — 5 min)</label>
               <input id="cfg-pin" type="password" inputmode="numeric" placeholder="Ex: 1234 (opcional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
@@ -1360,7 +1360,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Modalidade</label>
-            <select id="ses-modalidade" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            <select id="ses-modalidade" onchange="syncRecSourceWithModalidade()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
               <option value="presencial">Presencial</option>
               <option value="online">Online</option>
             </select>
@@ -1414,6 +1414,19 @@
               <p id="ses-rec-auth-notice" class="text-[11px] font-semibold text-amber-800 mt-0.5"></p>
             </div>
             <span id="ses-rec-timer" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white border border-fuchsia-200 text-fuchsia-800">00:00</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center bg-white/80 p-2 rounded-lg border border-fuchsia-200/70">
+            <div>
+              <label for="ses-rec-source" class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Fonte de Áudio</label>
+              <select id="ses-rec-source" onchange="onSessionRecSourceChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <option value="mic">Presencial (Microfone)</option>
+                <option value="meet_tab">Online — Aba Google Meet + Microfone</option>
+              </select>
+            </div>
+            <p id="ses-rec-source-hint" class="text-[11px] text-slate-600 leading-snug">
+              Capta o áudio ambiente pelo microfone selecionado no navegador.
+            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -1972,49 +1985,51 @@
       const cfg = state.config || {};
       const data = collectAnamnesePayload(patientId || 'temp');
 
+      const e = (v) => escapeHtml(v);
+      const joinEsc = (arr, sep = ' • ') => arr.filter(Boolean).map(e).join(sep) || '—';
       document.getElementById('print-area').innerHTML = `
         <div class="border border-slate-300 rounded-xl p-8 space-y-5 text-xs">
           <div class="border-b pb-3 flex justify-between items-start gap-4">
             <div class="flex items-center gap-3">
-              ${getSavedPractitionerLogo() ? `<img src="${getSavedPractitionerLogo()}" alt="Logomarca" style="max-height: 48px; max-width: 120px; object-fit: contain;" />` : ''}
+              ${getSavedPractitionerLogo() ? `<img src="${escapeAttr(getSavedPractitionerLogo())}" alt="Logomarca" style="max-height: 48px; max-width: 120px; object-fit: contain;" />` : ''}
               <div>
                 <h1 class="text-lg font-bold">Ficha de Anamnese Psicológica (ACT)</h1>
-                <p class="text-slate-600">${cfg.nome_completo || 'Psicóloga'} ${cfg.crp ? '• ' + cfg.crp : ''}</p>
+                <p class="text-slate-600">${e(cfg.nome_completo || 'Psicóloga')} ${cfg.crp ? '• ' + e(cfg.crp) : ''}</p>
               </div>
             </div>
             <div class="text-right text-slate-600">
-              <div>Data: ${fmtDate(data.data_ficha)}</div>
-              ${data.sessao_numero ? `<div>Sessão nº: ${data.sessao_numero}</div>` : ''}
+              <div>Data: ${e(fmtDate(data.data_ficha))}</div>
+              ${data.sessao_numero ? `<div>Sessão nº: ${e(data.sessao_numero)}</div>` : ''}
             </div>
           </div>
-          <div><strong>Paciente:</strong> ${p?.nome_completo || '—'} ${p?.cpf ? '• CPF: ' + p.cpf : ''}</div>
+          <div><strong>Paciente:</strong> ${e(p?.nome_completo || '—')} ${p?.cpf ? '• CPF: ' + e(p.cpf) : ''}</div>
           <div class="space-y-1">
             <h2 class="font-bold uppercase text-slate-800">1. Contexto Atual</h2>
-            <p><strong>Estado civil / Residência / Apoio:</strong> ${[data.estado_civil, data.com_quem_reside, data.rede_apoio].filter(Boolean).join(' • ') || '—'}</p>
-            <p><strong>Condições médicas:</strong> ${data.condicoes_medicas || '—'}</p>
-            <p><strong>Histórico / Família:</strong> ${data.historico_familiar_saude || '—'}</p>
-            <p><strong>Rotina / Estressores:</strong> ${data.rotina_estressores || '—'}</p>
+            <p><strong>Estado civil / Residência / Apoio:</strong> ${joinEsc([data.estado_civil, data.com_quem_reside, data.rede_apoio])}</p>
+            <p><strong>Condições médicas:</strong> ${e(data.condicoes_medicas || '—')}</p>
+            <p><strong>Histórico / Família:</strong> ${e(data.historico_familiar_saude || '—')}</p>
+            <p><strong>Rotina / Estressores:</strong> ${e(data.rotina_estressores || '—')}</p>
           </div>
           <div class="space-y-1">
             <h2 class="font-bold uppercase text-slate-800">2. Queixa Principal e Análise Funcional (ABC)</h2>
-            <p><strong>Queixa:</strong> ${data.queixa_principal || '—'}</p>
-            <p><strong>A (Antecedentes):</strong> ${data.abc_antecedentes || '—'}</p>
-            <p><strong>B (Comportamentos):</strong> ${data.abc_comportamentos || '—'}</p>
-            <p><strong>C (Curto / Longo prazo):</strong> ${[data.abc_curto_prazo, data.abc_longo_prazo].filter(Boolean).join(' | ') || '—'}</p>
+            <p><strong>Queixa:</strong> ${e(data.queixa_principal || '—')}</p>
+            <p><strong>A (Antecedentes):</strong> ${e(data.abc_antecedentes || '—')}</p>
+            <p><strong>B (Comportamentos):</strong> ${e(data.abc_comportamentos || '—')}</p>
+            <p><strong>C (Curto / Longo prazo):</strong> ${joinEsc([data.abc_curto_prazo, data.abc_longo_prazo], ' | ')}</p>
           </div>
           <div class="space-y-1">
             <h2 class="font-bold uppercase text-slate-800">3. Mapeamento ACT (Hexaflex)</h2>
-            <p><strong>Esquiva Experiencial:</strong> ${[data.act_esquiva_eventos, data.act_esquiva_estrategias, data.act_esquiva_eficacia].filter(Boolean).join(' • ') || '—'}</p>
-            <p><strong>Fusão Cognitiva:</strong> ${[data.act_fusao_pensamentos, data.act_fusao_regras].filter(Boolean).join(' • ') || '—'}</p>
-            <p><strong>Atenção Inflexível:</strong> ${data.act_atencao_padroes || '—'}</p>
-            <p><strong>Eu Conceitualizado:</strong> ${[data.act_eu_rotulos, data.act_eu_limitacoes].filter(Boolean).join(' • ') || '—'}</p>
-            <p><strong>Valores:</strong> ${[data.act_valores_sem_sofrimento, data.act_valores_familia, data.act_valores_trabalho, data.act_valores_saude, data.act_valores_quem_ser].filter(Boolean).join(' • ') || '—'}</p>
-            <p><strong>Inação / Impulsividade:</strong> ${[data.act_inacao_abandonos, data.act_inacao_impulsos].filter(Boolean).join(' • ') || '—'}</p>
+            <p><strong>Esquiva Experiencial:</strong> ${joinEsc([data.act_esquiva_eventos, data.act_esquiva_estrategias, data.act_esquiva_eficacia])}</p>
+            <p><strong>Fusão Cognitiva:</strong> ${joinEsc([data.act_fusao_pensamentos, data.act_fusao_regras])}</p>
+            <p><strong>Atenção Inflexível:</strong> ${e(data.act_atencao_padroes || '—')}</p>
+            <p><strong>Eu Conceitualizado:</strong> ${joinEsc([data.act_eu_rotulos, data.act_eu_limitacoes])}</p>
+            <p><strong>Valores:</strong> ${joinEsc([data.act_valores_sem_sofrimento, data.act_valores_familia, data.act_valores_trabalho, data.act_valores_saude, data.act_valores_quem_ser])}</p>
+            <p><strong>Inação / Impulsividade:</strong> ${joinEsc([data.act_inacao_abandonos, data.act_inacao_impulsos])}</p>
           </div>
           <div class="space-y-1">
             <h2 class="font-bold uppercase text-slate-800">4. Expectativas e Contrato Terapêutico</h2>
-            <p><strong>Objetivos:</strong> ${data.contrato_objetivos || '—'}</p>
-            <p><strong>Observações / ACT:</strong> ${data.contrato_observacoes || '—'}</p>
+            <p><strong>Objetivos:</strong> ${e(data.contrato_objetivos || '—')}</p>
+            <p><strong>Observações / ACT:</strong> ${e(data.contrato_observacoes || '—')}</p>
           </div>
         </div>
       `;
@@ -2114,14 +2129,24 @@
       }
     }
 
+    function clearSensitiveLocalCache() {
+      try {
+        localStorage.removeItem(ANAMNESE_STORAGE_KEY);
+      } catch (_e) {}
+    }
+
     function lockNow() {
       if (!state.config?.pin_bloqueio) {
         return showToast('Cadastre um PIN em Configurações para ativar o bloqueio.');
       }
+      clearSensitiveLocalCache();
       document.getElementById('unlock-pin').value = '';
       document.getElementById('unlock-error').classList.add('hidden');
       document.getElementById('lock-screen').classList.remove('hidden');
     }
+
+    window.addEventListener('pagehide', clearSensitiveLocalCache);
+    window.addEventListener('beforeunload', clearSensitiveLocalCache);
 
     document.getElementById('unlock-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2554,7 +2579,7 @@
     function getPatientName(id) { return getPatient(id)?.nome_completo || 'Paciente'; }
 
     function populatePatientSelects() {
-      const baseOpts = state.patients.map(p => `<option value="${p.id}" data-valor="${p.valor_sessao || 0}">${p.nome_completo}</option>`).join('');
+      const baseOpts = state.patients.map(p => `<option value="${escapeAttr(p.id)}" data-valor="${escapeAttr(p.valor_sessao || 0)}">${escapeHtml(p.nome_completo)}</option>`).join('');
       const options = `<option value="">Selecione...</option>` + baseOpts;
       ['ses-paciente', 'inst-paciente', 'fin-paciente', 'doc-paciente', 'anam-paciente'].forEach(id => {
         const el = document.getElementById(id);
@@ -2631,9 +2656,9 @@
         : pkgPatients.map(p => {
           const restam = Math.max(0, (p.sessoes_pacote_total || 0) - (p.sessoes_pacote_usadas || 0));
           return `
-            <div onclick="openPatientDetail('${p.id}'); switchTab('pacientes');" class="p-3 rounded-xl border ${restam <= 1 ? 'border-amber-300 bg-amber-50' : 'border-slate-100 bg-slate-50'} cursor-pointer">
-              <div class="font-semibold text-slate-900 text-xs">${p.nome_completo}</div>
-              <div class="text-xs text-slate-600 mt-0.5">${p.sessoes_pacote_usadas || 0} de ${p.sessoes_pacote_total} sessões usadas</div>
+            <div onclick="openPatientDetail('${escapeAttr(p.id)}'); switchTab('pacientes');" class="p-3 rounded-xl border ${restam <= 1 ? 'border-amber-300 bg-amber-50' : 'border-slate-100 bg-slate-50'} cursor-pointer">
+              <div class="font-semibold text-slate-900 text-xs">${escapeHtml(p.nome_completo)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${Number(p.sessoes_pacote_usadas || 0)} de ${Number(p.sessoes_pacote_total || 0)} sessões usadas</div>
             </div>
           `;
         }).join('');
@@ -2858,9 +2883,9 @@
       container.innerHTML = waitlist.map(p => {
         const regDate = p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '—';
         return `
-          <div onclick="openPatientDetail('${p.id}'); switchTab('pacientes');" class="py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1 rounded-lg">
-            <span class="font-semibold text-slate-900">${p.nome_completo}</span>
-            <span class="text-xs text-slate-500 whitespace-nowrap">Cadastro: ${regDate}</span>
+          <div onclick="openPatientDetail('${escapeAttr(p.id)}'); switchTab('pacientes');" class="py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1 rounded-lg">
+            <span class="font-semibold text-slate-900">${escapeHtml(p.nome_completo)}</span>
+            <span class="text-xs text-slate-500 whitespace-nowrap">Cadastro: ${escapeHtml(regDate)}</span>
           </div>
         `;
       }).join('');
@@ -3100,7 +3125,7 @@
               <div class="text-[11px] text-slate-500 mt-0.5">
                 Início: ${fmtDate(m.data_inicio)}${m.data_fim ? ` • Término/Ajuste: ${fmtDate(m.data_fim)}` : ''}${m.prescritor ? ` • Prescritor: ${m.prescritor}` : ''}
               </div>
-              ${m.observacoes ? `<p class="text-slate-600 mt-1">${m.observacoes}</p>` : ''}
+              ${m.observacoes ? `<p class="text-slate-600 mt-1">${escapeHtml(m.observacoes)}</p>` : ''}
             </div>
             <div class="space-x-2">
               <button onclick="openMedicationModal('${m.id}')" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">Editar</button>
@@ -3337,12 +3362,12 @@
         : list.map(a => `
           <div class="py-2 flex items-center justify-between gap-2">
             <div>
-              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold mr-2">${a.categoria}</span>
-              <span class="font-medium text-slate-800">${a.nome_arquivo}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold mr-2">${escapeHtml(a.categoria)}</span>
+              <span class="font-medium text-slate-800">${escapeHtml(a.nome_arquivo)}</span>
             </div>
             <div class="space-x-3">
-              <button onclick="downloadAttachment('${a.caminho_storage}')" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">Abrir / Baixar</button>
-              <button onclick="deleteAttachment('${a.id}', '${a.caminho_storage}')" class="text-red-600 hover:underline cursor-pointer">Excluir</button>
+              <button onclick="downloadAttachment('${escapeAttr(a.caminho_storage)}')" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">Abrir / Baixar</button>
+              <button onclick="deleteAttachment('${escapeAttr(a.id)}', '${escapeAttr(a.caminho_storage)}')" class="text-red-600 hover:underline cursor-pointer">Excluir</button>
             </div>
           </div>
         `).join('');
@@ -3588,7 +3613,7 @@
               id: ev.id,
               startMin: minsFromStart,
               durationMin: dur,
-              title: `${fmtTime(ev.data_hora)} • ${ev.titulo}`,
+              title: `${fmtTime(ev.data_hora)} • ${escapeHtml(ev.titulo)}`,
               subtitle: 'Pessoal',
               color: '#0f172a',
               onClick: `openPersonalEventModal('${ev.id}')`
@@ -3713,12 +3738,12 @@
       document.getElementById('print-area').innerHTML = `
         <div class="border border-slate-300 rounded-xl p-10 space-y-6 text-sm leading-relaxed">
           <div class="border-b pb-4">
-            <h1 class="text-xl font-bold">${cfg.nome_completo || 'Psicóloga'}</h1>
-            <p class="text-xs text-slate-600">${cfg.crp || ''} ${cfg.endereco_consultorio ? '• ' + cfg.endereco_consultorio : ''}</p>
+            <h1 class="text-xl font-bold">${escapeHtml(cfg.nome_completo || 'Psicóloga')}</h1>
+            <p class="text-xs text-slate-600">${escapeHtml(cfg.crp || '')} ${cfg.endereco_consultorio ? '• ' + escapeHtml(cfg.endereco_consultorio) : ''}</p>
           </div>
           <h2 class="text-base font-bold uppercase tracking-wider text-center">Autorização Expressa para Uso Temporário de Gravação com Inteligência Artificial</h2>
           <p>
-            Eu, <strong>${patName}</strong>, inscrito(a) no CPF sob o nº <strong>${patCpf}</strong>${respNome ? `, representado(a) por <strong>${respNome}</strong> (CPF: <strong>${respCpf || '—'}</strong>)` : ''}, autorizo de forma livre, informada e expressa a gravação temporária de áudio das sessões de atendimento psicológico conduzidas por <strong>${cfg.nome_completo || 'a profissional responsável'}</strong> (${cfg.crp || 'CRP'}), com a finalidade exclusiva de gerar <strong>transcrição resumida</strong> e <strong>resumo dos pontos principais</strong> como apoio à evolução clínica.
+            Eu, <strong>${escapeHtml(patName)}</strong>, inscrito(a) no CPF sob o nº <strong>${escapeHtml(patCpf)}</strong>${respNome ? `, representado(a) por <strong>${escapeHtml(respNome)}</strong> (CPF: <strong>${escapeHtml(respCpf || '—')}</strong>)` : ''}, autorizo de forma livre, informada e expressa a gravação temporária de áudio das sessões de atendimento psicológico conduzidas por <strong>${escapeHtml(cfg.nome_completo || 'a profissional responsável')}</strong> (${escapeHtml(cfg.crp || 'CRP')}), com a finalidade exclusiva de gerar <strong>transcrição resumida</strong> e <strong>resumo dos pontos principais</strong> como apoio à evolução clínica.
           </p>
           <p>
             Declaro estar ciente de que: (1) o arquivo de áudio não é armazenado permanentemente no sistema ou em repositório de arquivos após o processamento; (2) a transcrição resumida e o resumo têm caráter de rascunho de apoio sob revisão profissional, preservando o sigilo ético previsto no Código de Ética Profissional do Psicólogo; e (3) posso revogar esta autorização a qualquer momento mediante comunicação expressa.
@@ -3729,8 +3754,8 @@
               Assinatura do(a) Paciente / Responsável
             </div>
             <div class="border-t border-slate-400 pt-2">
-              ${cfg.nome_completo || 'Psicóloga Responsável'}<br/>
-              <span>${cfg.crp || ''}</span>
+              ${escapeHtml(cfg.nome_completo || 'Psicóloga Responsável')}<br/>
+              <span>${escapeHtml(cfg.crp || '')}</span>
             </div>
           </div>
         </div>
@@ -3746,6 +3771,40 @@
     let sesRecSeconds = 0;
     let sesRecInterval = null;
     let sesRecPaused = false;
+    let sesActiveStreams = [];
+    let sesAudioContext = null;
+
+    function onSessionRecSourceChange() {
+      const src = document.getElementById('ses-rec-source')?.value || 'mic';
+      const hint = document.getElementById('ses-rec-source-hint');
+      if (!hint) return;
+      if (src === 'meet_tab') {
+        hint.innerHTML = 'No Chrome/Edge, selecione a <strong>guia do Google Meet</strong> e marque <strong>"Compartilhar áudio da guia"</strong> para captar paciente + fone.';
+      } else {
+        hint.textContent = 'Capta o áudio ambiente pelo microfone selecionado no navegador.';
+      }
+    }
+
+    function syncRecSourceWithModalidade() {
+      const mod = document.getElementById('ses-modalidade')?.value || 'presencial';
+      const srcEl = document.getElementById('ses-rec-source');
+      if (!srcEl) return;
+      if (!sesMediaRecorder || sesMediaRecorder.state === 'inactive') {
+        srcEl.value = mod === 'online' ? 'meet_tab' : 'mic';
+        onSessionRecSourceChange();
+      }
+    }
+
+    function cleanupSessionCaptureStreams() {
+      sesActiveStreams.forEach(s => {
+        try { s.getTracks().forEach(t => t.stop()); } catch (_e) {}
+      });
+      sesActiveStreams = [];
+      if (sesAudioContext) {
+        try { sesAudioContext.close(); } catch (_e) {}
+        sesAudioContext = null;
+      }
+    }
 
     function formatRecTimer(sec) {
       const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -3759,10 +3818,12 @@
       const bStop = document.getElementById('btn-rec-stop');
       const bDiscard = document.getElementById('btn-rec-discard');
       const bProcess = document.getElementById('btn-rec-process');
+      const selSrc = document.getElementById('ses-rec-source');
       if (!bStart) return;
 
       if (recordingState === 'recording') {
         bStart.disabled = true;
+        if (selSrc) selSrc.disabled = true;
         bPause.disabled = false;
         bPause.textContent = 'Pausar';
         bStop.disabled = false;
@@ -3770,6 +3831,7 @@
         bProcess.disabled = true;
       } else if (recordingState === 'paused') {
         bStart.disabled = true;
+        if (selSrc) selSrc.disabled = true;
         bPause.disabled = false;
         bPause.textContent = 'Retomar';
         bStop.disabled = false;
@@ -3777,11 +3839,13 @@
         bProcess.disabled = true;
       } else {
         bStart.disabled = false;
+        if (selSrc) selSrc.disabled = false;
         bPause.disabled = true;
         bPause.textContent = 'Pausar';
         bStop.disabled = true;
         bDiscard.disabled = !sesAudioBlob;
         bProcess.disabled = !sesAudioBlob;
+        syncSessionRecorderAuthorizationUI();
       }
     }
 
@@ -3792,6 +3856,7 @@
       sesRecPaused = false;
       sesAudioChunks = [];
       sesAudioBlob = null;
+      cleanupSessionCaptureStreams();
       if (sesAudioUrl) {
         URL.revokeObjectURL(sesAudioUrl);
         sesAudioUrl = null;
@@ -3824,19 +3889,83 @@
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
         return showToast('Gravação de áudio não suportada neste navegador.');
       }
+
+      const recSource = document.getElementById('ses-rec-source')?.value || 'mic';
+      if (recSource === 'meet_tab' && !navigator.mediaDevices?.getDisplayMedia) {
+        return showToast('Captura de aba não suportada neste navegador. Use Chrome ou Edge no computador.');
+      }
+
       try {
         resetSessionAudioState(false);
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        let recordStream = null;
+        if (recSource === 'meet_tab') {
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: true
+          });
+
+          const tabAudioTracks = displayStream.getAudioTracks();
+          if (!tabAudioTracks.length) {
+            displayStream.getTracks().forEach(t => t.stop());
+            return showToast('Nenhum áudio da guia foi compartilhado. Selecione a aba do Meet e marque "Compartilhar áudio da guia".');
+          }
+
+          let micStream = null;
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+              }
+            });
+          } catch (micErr) {
+            displayStream.getTracks().forEach(t => t.stop());
+            throw micErr;
+          }
+
+          sesActiveStreams = [displayStream, micStream];
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          sesAudioContext = new AudioCtx();
+          if (sesAudioContext.state === 'suspended') {
+            await sesAudioContext.resume();
+          }
+          const destination = sesAudioContext.createMediaStreamDestination();
+
+          const tabSource = sesAudioContext.createMediaStreamSource(new MediaStream(tabAudioTracks));
+          const micSource = sesAudioContext.createMediaStreamSource(micStream);
+          tabSource.connect(destination);
+          micSource.connect(destination);
+
+          recordStream = destination.stream;
+
+          // Encerra a gravação automaticamente se a psicóloga clicar em "Parar compartilhamento" na barra do navegador
+          const primaryTrack = displayStream.getVideoTracks()[0] || tabAudioTracks[0];
+          if (primaryTrack) {
+            primaryTrack.onended = () => {
+              if (sesMediaRecorder && sesMediaRecorder.state !== 'inactive') {
+                stopSessionAudioRecording();
+              }
+            };
+          }
+        } else {
+          const micOnlyStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          sesActiveStreams = [micOnlyStream];
+          recordStream = micOnlyStream;
+        }
+
         const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
           ? 'audio/webm;codecs=opus'
           : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
 
-        sesMediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        sesMediaRecorder = mimeType ? new MediaRecorder(recordStream, { mimeType }) : new MediaRecorder(recordStream);
         sesMediaRecorder.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) sesAudioChunks.push(ev.data);
         };
         sesMediaRecorder.onstop = () => {
-          stream.getTracks().forEach(t => t.stop());
+          cleanupSessionCaptureStreams();
           const finalType = sesMediaRecorder?.mimeType || 'audio/webm';
           sesAudioBlob = new Blob(sesAudioChunks, { type: finalType });
           sesAudioChunks = [];
@@ -3860,9 +3989,12 @@
           }
         }, 1000);
         updateRecButtonsUI('recording');
-        showToast('Gravação iniciada (áudio temporário apenas para transcrição e resumo).');
+        showToast(recSource === 'meet_tab'
+          ? 'Gravação online iniciada (aba do Meet + microfone combinados em memória).'
+          : 'Gravação iniciada (áudio temporário apenas para transcrição e resumo).');
       } catch (_err) {
-        showToast('Permissão de microfone negada ou indisponível.');
+        cleanupSessionCaptureStreams();
+        showToast('Não foi possível iniciar a gravação. Verifique as permissões de microfone e compartilhamento da guia.');
       }
     }
 
@@ -3989,6 +4121,7 @@ ${val}` : val;
       document.getElementById('ses-finalizado').checked = Boolean(s?.prontuario_finalizado);
       document.getElementById('ses-evolucao').disabled = Boolean(s?.prontuario_finalizado);
       document.getElementById('ses-recurrence-box').classList.toggle('hidden', Boolean(s));
+      syncRecSourceWithModalidade();
       syncSessionRecorderAuthorizationUI();
       openModal('session-modal');
     }
@@ -4303,7 +4436,7 @@ ${buildLetterheadHeaderHTML(cfg)}
             <span class="text-lg font-bold bg-slate-100 px-3 py-1 rounded">${fmtBRL(item.valor)}</span>
           </div>
           <p class="text-sm leading-relaxed">
-            Recebi de <strong>${patient?.nome_completo || 'Paciente'}</strong>${patient?.cpf ? ` (CPF: ${formatCPFValue(patient.cpf)})` : ''}, a importância de <strong>${fmtBRL(item.valor)}</strong>, referente a <strong>${item.descricao}</strong>${item.forma_pagamento ? ` (${item.forma_pagamento})` : ''}.
+            Recebi de <strong>${escapeHtml(patient?.nome_completo || 'Paciente')}</strong>${patient?.cpf ? ` (CPF: ${escapeHtml(formatCPFValue(patient.cpf))})` : ''}, a importância de <strong>${escapeHtml(fmtBRL(item.valor))}</strong>, referente a <strong>${escapeHtml(item.descricao)}</strong>${item.forma_pagamento ? ` (${escapeHtml(item.forma_pagamento)})` : ''}.
           </p>
           <p class="text-sm text-slate-600 pt-6">Data de emissão: ${fmtDate(item.data_pagamento || new Date().toISOString().slice(0, 10))}</p>
           <div class="pt-10 text-center text-sm">
@@ -4599,7 +4732,7 @@ ${buildLetterheadHeaderHTML(cfg)}
         <tr>
           <td class="py-3 px-4 whitespace-nowrap">${fmtDate(f.data_vencimento)}</td>
           <td class="py-3 px-4 font-medium text-slate-900">${getPatientName(f.paciente_id)}</td>
-          <td class="py-3 px-4">${f.descricao}</td>
+          <td class="py-3 px-4">${escapeHtml(f.descricao)}</td>
           <td class="py-3 px-4 font-semibold whitespace-nowrap">${fmtBRL(f.valor)}</td>
           <td class="py-3 px-4">
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -5031,7 +5164,6 @@ ${buildLetterheadHeaderHTML(cfg)}
       };
       if (profId) payload.user_id = profId;
 
-      let submitError = null;
       const prePayload = {
         ...payload,
         lgpd_aceito: Boolean(document.getElementById('pub-lgpd-accept')?.checked),
@@ -5043,12 +5175,7 @@ ${buildLetterheadHeaderHTML(cfg)}
 
       const { error: preErr } = await sb.from('pre_cadastros').insert(prePayload);
       if (preErr) {
-        const { error: patErr } = await sb.from('pacientes').insert(payload);
-        submitError = patErr;
-      }
-
-      if (submitError) {
-        fb.textContent = 'Não foi possível enviar o cadastro agora. Verifique se o formulário de auto-cadastro está habilitado no banco.';
+        fb.textContent = 'Não foi possível enviar o cadastro agora. Tente novamente em instantes.';
         fb.classList.add('text-red-600');
         return;
       }
