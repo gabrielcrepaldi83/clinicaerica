@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
   <style>
     @media print {
+      @page { margin: 14mm; }
       .no-print, #app-screen, #login-screen, #public-register-screen, #lock-screen { display: none !important; }
       html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; }
       .print-only, #print-area { display: block !important; position: relative !important; margin: 0 auto !important; padding: 12px 16px !important; max-width: 100% !important; break-before: avoid; page-break-before: avoid; }
@@ -2737,16 +2738,16 @@
     function buildLetterheadHeaderHTML(cfg) {
       const logoSrc = getSavedPractitionerLogo();
       const logoHtml = logoSrc
-        ? `<img src="${logoSrc}" alt="Logomarca" style="max-height: 56px; max-width: 140px; object-fit: contain;" class="shrink-0" />`
+        ? `<div style="width: 156px; height: 64px;" class="rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 flex items-center justify-center overflow-hidden shrink-0">
+             <img src="${logoSrc}" alt="Logomarca" style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+           </div>`
         : '';
       return `
-        <div class="border-b pb-4 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3.5">
-            ${logoHtml}
-            <div>
-              <h1 class="text-xl font-bold text-slate-900">${cfg.nome_completo || 'Psicóloga'}</h1>
-              <p class="text-sm text-slate-600">${cfg.crp || ''} ${cfg.endereco_consultorio ? '• ' + cfg.endereco_consultorio : ''}</p>
-            </div>
+        <div class="border-b border-slate-200 pb-4 flex items-center gap-4">
+          ${logoHtml}
+          <div class="min-w-0 flex-1">
+            <h1 class="text-xl font-bold text-slate-900">${escapeHtml(cfg.nome_completo || 'Psicóloga')}</h1>
+            <p class="text-sm text-slate-600 mt-0.5">${escapeHtml(cfg.crp || '')} ${cfg.endereco_consultorio ? '• ' + escapeHtml(cfg.endereco_consultorio) : ''}</p>
           </div>
         </div>
       `;
