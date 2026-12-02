@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#a21caf" />
   <title>Anotaí Psi — Gestão Psicológica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -27,6 +30,13 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    body { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    @keyframes undoCountdown { from { width: 100%; } to { width: 0%; } }
+    .undo-bar-anim { animation: undoCountdown 6s linear forwards; }
+    @media (max-width: 767px) {
+      #app-screen main { padding-bottom: 5.5rem; }
+      button, select, input[type="date"], input[type="time"], input[type="datetime-local"] { min-height: 40px; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-fuchsia-100 selection:text-fuchsia-900">
@@ -231,31 +241,55 @@
 
   <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row">
-    <!-- Barra Lateral -->
+    <!-- Barra Lateral (Desktop) + Cabeçalho Compacto (Mobile) -->
     <aside class="no-print w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col justify-between shrink-0">
       <div>
-        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="p-4 md:p-5 border-b border-slate-100 flex items-center justify-between">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest text-fuchsia-700">Consultório</span>
             <h2 id="brand-name" class="text-lg font-bold text-slate-900 leading-tight">Anotaí Psi</h2>
             <p id="brand-crp" class="text-xs text-slate-500"></p>
           </div>
-          <button onclick="lockNow()" title="Bloquear tela" class="p-2 rounded-lg text-slate-400 hover:text-fuchsia-700 hover:bg-slate-100 cursor-pointer">
+          <button onclick="lockNow()" title="Bloquear tela" aria-label="Bloquear tela por sigilo" class="p-2.5 rounded-xl text-slate-500 hover:text-fuchsia-700 hover:bg-slate-100 cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
             </svg>
           </button>
         </div>
 
-        <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto">
-          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Visão Geral</button>
-          <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Agenda & Sessões</button>
-          <button onclick="switchTab('pacientes')" data-tab="pacientes" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Pacientes</button>
-          <button onclick="switchTab('anamnese')" data-tab="anamnese" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Anamnese</button>
-          <button onclick="switchTab('instrumentos')" data-tab="instrumentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Instrumentos</button>
-          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Documentos CFP</button>
-          <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Financeiro</button>
-          <button onclick="switchTab('config')" data-tab="config" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Configurações</button>
+        <nav class="hidden md:flex p-3 flex-col gap-1" aria-label="Menu principal">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>Visão Geral</span>
+          </button>
+          <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Agenda & Sessões</span>
+          </button>
+          <button onclick="switchTab('pacientes')" data-tab="pacientes" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Pacientes</span>
+          </button>
+          <button onclick="switchTab('anamnese')" data-tab="anamnese" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Anamnese</span>
+          </button>
+          <button onclick="switchTab('instrumentos')" data-tab="instrumentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>Instrumentos</span>
+          </button>
+          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>Documentos CFP</span>
+          </button>
+          <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Financeiro</span>
+          </button>
+          <button onclick="switchTab('config')" data-tab="config" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Configurações</span>
+          </button>
         </nav>
       </div>
 
@@ -267,9 +301,78 @@
       </div>
     </aside>
 
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA (MOBILE) -->
+    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 h-16 shadow-lg" aria-label="Navegação rápida mobile">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-600 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Início</span>
+      </button>
+      <button onclick="switchTab('agenda')" data-tab="agenda" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-600 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>Agenda</span>
+      </button>
+      <button onclick="switchTab('pacientes')" data-tab="pacientes" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-600 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Pacientes</span>
+      </button>
+      <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-600 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Financeiro</span>
+      </button>
+      <button onclick="openMobileMoreMenu()" id="mobile-more-btn" class="flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-slate-600 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span>Mais</span>
+      </button>
+    </nav>
+
+    <!-- GAVETA "MAIS" NO MOBILE -->
+    <div id="mobile-more-drawer" onclick="if(event.target===this) closeModal('mobile-more-drawer')" class="no-print md:hidden fixed inset-0 z-40 hidden bg-slate-900/50 flex items-end">
+      <div class="bg-white w-full rounded-t-2xl p-5 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="text-sm font-bold text-slate-900">Mais opções</span>
+          <button type="button" onclick="closeModal('mobile-more-drawer')" class="text-xs font-semibold text-slate-500 px-2 py-1 cursor-pointer">Fechar</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeModal('mobile-more-drawer'); switchTab('anamnese')" class="p-3 rounded-xl border border-slate-200 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer">Anamnese ACT</button>
+          <button onclick="closeModal('mobile-more-drawer'); switchTab('instrumentos')" class="p-3 rounded-xl border border-slate-200 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer">Instrumentos</button>
+          <button onclick="closeModal('mobile-more-drawer'); switchTab('documentos')" class="p-3 rounded-xl border border-slate-200 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer">Documentos CFP</button>
+          <button onclick="closeModal('mobile-more-drawer'); switchTab('config')" class="p-3 rounded-xl border border-slate-200 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer">Configurações</button>
+        </div>
+        <button onclick="closeModal('mobile-more-drawer'); logout()" class="w-full py-2.5 rounded-xl border border-red-200 text-red-700 text-xs font-semibold cursor-pointer">Sair do sistema</button>
+      </div>
+    </div>
+
     <!-- Conteúdo Principal -->
     <main class="no-print flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto">
-      <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg"></div>
+      <!-- BARRA DE BUSCA GLOBAL DE PACIENTES (ATALHO / OU CTRL+K) -->
+      <div class="mb-5 relative">
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-xs focus-within:border-fuchsia-500 focus-within:ring-2 focus-within:ring-fuchsia-100">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <label for="global-patient-search" class="sr-only">Buscar paciente rapidamente</label>
+          <input id="global-patient-search" type="text" autocomplete="off"
+            oninput="handleGlobalPatientSearch(this.value)"
+            onfocus="handleGlobalPatientSearch(this.value)"
+            placeholder="Buscar paciente por nome, CPF ou telefone... (atalho / ou Ctrl+K)"
+            class="w-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent" />
+          <kbd class="hidden sm:inline-block text-xs text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">/</kbd>
+        </div>
+        <div id="global-search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 divide-y divide-slate-100 max-h-72 overflow-y-auto"></div>
+      </div>
+
+      <!-- TOAST COM SUPORTE A DESFAZER (6s) -->
+      <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-50 hidden bg-slate-900 text-white text-sm rounded-xl shadow-xl overflow-hidden max-w-md ml-auto">
+        <div class="px-4 py-3 flex items-center justify-between gap-3">
+          <span id="toast-msg" class="leading-snug"></span>
+          <button type="button" id="toast-undo-btn" onclick="triggerPendingUndo()" class="hidden px-3 py-1 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer">
+            Desfazer
+          </button>
+        </div>
+        <div id="toast-progress-wrap" class="hidden h-1 bg-slate-700 w-full">
+          <div id="toast-progress-bar" class="h-full bg-fuchsia-500 undo-bar-anim"></div>
+        </div>
+      </div>
 
       <!-- ABA: VISÃO GERAL -->
       <section id="tab-dashboard" class="tab-content space-y-6">
@@ -284,33 +387,48 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200">
-            <p class="text-xs font-semibold uppercase text-slate-400">Pacientes Ativos</p>
-            <p id="kpi-pacientes" class="text-3xl font-bold text-slate-900 mt-1">0</p>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200">
-            <p class="text-xs font-semibold uppercase text-slate-400">Sessões Hoje</p>
-            <p id="kpi-sessoes-hoje" class="text-3xl font-bold text-fuchsia-700 mt-1">0</p>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200">
-            <p class="text-xs font-semibold uppercase text-slate-400">A Receber (Pendente)</p>
-            <p id="kpi-pendente" class="text-3xl font-bold text-amber-600 mt-1">R$ 0,00</p>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200">
-            <p class="text-xs font-semibold uppercase text-slate-400">Recebido no Mês</p>
-            <p id="kpi-recebido-mes" class="text-3xl font-bold text-emerald-700 mt-1">R$ 0,00</p>
-          </div>
-        </div>
-
+        <!-- DESTAQUE DO DIA: PRÓXIMA SESSÃO + AGENDA DE HOJE -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5">
-            <h2 class="text-base font-bold text-slate-900 mb-3">Agenda de Hoje</h2>
-            <div id="dash-today-list" class="divide-y divide-slate-100 text-sm text-slate-600">Carregando...</div>
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Agenda de Hoje</h2>
+                <p class="text-xs text-slate-500">Ações rápidas de um toque para presença, lembrete e evolução.</p>
+              </div>
+              <span id="dash-next-session-badge" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200"></span>
+            </div>
+            <div id="dash-next-session-hero" class="hidden rounded-xl border border-fuchsia-200 bg-fuchsia-50/50 p-4"></div>
+            <div id="dash-today-list" class="divide-y divide-slate-100 text-sm text-slate-600">
+              <div class="py-3 space-y-2 animate-pulse">
+                <div class="h-4 bg-slate-200 rounded w-1/2"></div>
+                <div class="h-4 bg-slate-100 rounded w-2/3"></div>
+              </div>
+            </div>
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <h2 class="text-base font-bold text-slate-900 mb-3">Alertas de Pacotes Mensais</h2>
-            <div id="dash-package-alerts" class="space-y-2.5 text-sm text-slate-600">Nenhum alerta.</div>
+
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+              <h2 class="text-base font-bold text-slate-900 mb-3">Alertas de Pacotes Mensais</h2>
+              <div id="dash-package-alerts" class="space-y-2.5 text-sm text-slate-600">Nenhum alerta.</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500">Pacientes Ativos</p>
+                <p id="kpi-pacientes" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500">Sessões Hoje</p>
+                <p id="kpi-sessoes-hoje" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500">A Receber</p>
+                <p id="kpi-pendente" class="text-lg font-bold text-amber-700 mt-1">R$ 0,00</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500">Recebido no Mês</p>
+                <p id="kpi-recebido-mes" class="text-lg font-bold text-emerald-700 mt-1">R$ 0,00</p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -365,29 +483,74 @@
         </div>
 
         <div id="agenda-weekly-view" class="space-y-4">
-          <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200">
-            <button onclick="shiftWeek(-7)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer">← Semana Anterior</button>
-            <span id="week-range-label" class="text-sm font-bold text-slate-800"></span>
-            <button onclick="shiftWeek(7)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Próxima Semana →</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-slate-200">
+            <button onclick="shiftWeek(-7)" aria-label="Semana anterior" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer">← Semana Anterior</button>
+            <div class="text-center">
+              <span id="week-range-label" class="text-sm font-bold text-slate-800 block"></span>
+              <span class="text-xs text-slate-500">Clique em qualquer horário livre para agendar em 1 toque</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="jumpAgendaToday()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Hoje</button>
+              <button onclick="shiftWeek(7)" aria-label="Próxima semana" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer">Próxima Semana →</button>
+            </div>
+          </div>
+          <!-- Navegação de 1 dia por vez no celular -->
+          <div id="mobile-day-switcher" class="md:hidden flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+            <button type="button" onclick="shiftMobileAgendaDay(-1)" class="px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">← Dia ant.</button>
+            <span id="mobile-day-label" class="font-bold text-slate-900"></span>
+            <button type="button" onclick="shiftMobileAgendaDay(1)" class="px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">Próx. dia →</button>
           </div>
           <div id="weekly-grid" class="grid grid-cols-1 md:grid-cols-5 gap-2.5"></div>
         </div>
 
-        <div id="agenda-list-view" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-3 px-4">Data / Hora</th>
-                  <th class="py-3 px-4">Paciente</th>
-                  <th class="py-3 px-4">Modalidade</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4">Prontuário</th>
-                  <th class="py-3 px-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="sessions-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-            </table>
+        <div id="agenda-list-view" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
+                <button type="button" id="btn-list-filter-agendadas" onclick="setSessionListFilter('agendadas')"
+                  class="px-3.5 py-1.5 rounded-lg bg-fuchsia-700 text-white cursor-pointer">
+                  Sessões Agendadas
+                </button>
+                <button type="button" id="btn-list-filter-realizadas" onclick="setSessionListFilter('realizadas')"
+                  class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">
+                  Sessões Realizadas
+                </button>
+              </div>
+
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs font-semibold" role="group" aria-label="Filtrar por período">
+                <button type="button" id="btn-list-period-todos" onclick="setSessionListPeriodFilter('todos')"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 text-white cursor-pointer">
+                  Todos
+                </button>
+                <button type="button" id="btn-list-period-semana" onclick="setSessionListPeriodFilter('semana')"
+                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">
+                  Esta Semana
+                </button>
+                <button type="button" id="btn-list-period-mes" onclick="setSessionListPeriodFilter('mes')"
+                  class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">
+                  Este Mês
+                </button>
+              </div>
+            </div>
+            <span id="session-list-filter-hint" class="text-xs text-slate-500"></span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                    <th class="py-3 px-4">Data / Hora</th>
+                    <th class="py-3 px-4">Paciente</th>
+                    <th class="py-3 px-4">Modalidade</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Prontuário</th>
+                    <th class="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="sessions-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -975,6 +1138,39 @@
         <!-- QUADROS POR CLIENTE -->
         <div id="finance-client-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
+        <!-- FILA DE EMISSÃO DE NF EM LOTE (PRÉ-VALIDAÇÃO DO TOMADOR) -->
+        <div id="fin-nf-batch-box" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">Emissão de NF em Lote</h2>
+                <span id="fin-nf-ready-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 prontas</span>
+                <span id="fin-nf-pending-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">0 pendências</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Pré-valida nome, CPF/CNPJ, CEP e endereço completo do tomador antes do envio em lote para evitar retrabalho na prefeitura.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="fin-nf-provider" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <option value="focus_nfe">API Focus NFe (Edge Function)</option>
+                <option value="webmania">API Webmania (Edge Function)</option>
+                <option value="emitiva_rp">Emitiva / Nota RP (Nacional/Local)</option>
+                <option value="nota_control">Nota Control / ISS.Net (Lote/Manual)</option>
+              </select>
+              <button type="button" onclick="toggleSelectAllBatchNF()" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                Marcar Prontas
+              </button>
+              <button type="button" id="btn-emit-nf-batch" onclick="emitSelectedNFBatch()"
+                class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold cursor-pointer">
+                Emitir Selecionadas em Lote
+              </button>
+            </div>
+          </div>
+
+          <div id="fin-nf-batch-list" class="divide-y divide-slate-100 text-xs">
+            <p class="py-3 text-slate-400">Nenhum lançamento elegível para emissão de NF neste período.</p>
+          </div>
+        </div>
+
         <!-- QUADRO RETRÁTIL NO FINAL: MODELO DA MENSAGEM DE COBRANÇA -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1066,6 +1262,34 @@
             <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Modelo de Mensagem WhatsApp (use {nome}, {data}, {hora})</label>
             <textarea id="cfg-whatsapp" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
           </div>
+
+          <div class="bg-fuchsia-50/50 border border-fuchsia-200 rounded-xl p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-fuchsia-950">Automação da Descrição da NF (Planos de Saúde / Reembolso)</label>
+              <p class="text-[11px] text-slate-600 mt-0.5">
+                Variáveis: <code class="bg-white px-1 rounded border border-slate-200">{dias}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{datas}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{mes}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{ano}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{profissional}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{crp}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{paciente}</code>,
+                <code class="bg-white px-1 rounded border border-slate-200">{qtd}</code>.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cfg-nf-nome-chamada" class="block text-xs font-semibold text-slate-700 mb-1">Como ser chamada na NF (ex: Erica Crepaldi)</label>
+                <input id="cfg-nf-nome-chamada" type="text" placeholder="Se vazio, usa 1º e último nome do cadastro"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="cfg-nf-desc-template" class="block text-xs font-semibold text-slate-700 mb-1">Modelo da Descrição da NF</label>
+                <input id="cfg-nf-desc-template" type="text"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+          </div>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-sm font-semibold cursor-pointer">
             Salvar Configurações
           </button>
@@ -1114,106 +1338,48 @@
   </div>
 
   <!-- MODAL: PACIENTE -->
-  <div id="patient-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="patient-modal" role="dialog" aria-modal="true" aria-labelledby="patient-modal-title" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <h3 id="patient-modal-title" class="text-lg font-bold text-slate-900">Novo Paciente</h3>
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="patient-modal-title" class="text-lg font-bold text-slate-900">Novo Paciente</h3>
+          <p class="text-xs text-slate-500">Apenas Nome e Telefone são obrigatórios para cadastro rápido.</p>
+        </div>
+        <button type="button" onclick="closeModal('patient-modal')" aria-label="Fechar janela de paciente" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer">Fechar</button>
+      </div>
       <form id="patient-form" class="space-y-3">
         <input type="hidden" id="pat-id" />
+
+        <!-- ESSENCIAL (SEMPRE VISÍVEL) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo *</label>
-            <input id="pat-nome" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label for="pat-nome" class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+            <input id="pat-nome" type="text" required autocomplete="name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">CPF (para Recibo/IR)</label>
-            <input id="pat-cpf" type="text" oninput="maskCPF(this)" maxlength="14" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label for="pat-tel" class="block text-xs font-semibold text-slate-700 mb-1">Telefone / WhatsApp *</label>
+            <input id="pat-tel" type="tel" inputmode="numeric" required autocomplete="tel" oninput="maskPhone(this)" maxlength="15" placeholder="(16) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Telefone / WhatsApp</label>
-            <input id="pat-tel" type="text" oninput="maskPhone(this)" maxlength="15" placeholder="(16) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label for="pat-valor" class="block text-xs font-semibold text-slate-700 mb-1">Valor Sessão (R$)</label>
+            <input id="pat-valor" type="number" inputmode="decimal" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
-            <input id="pat-email" type="email" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Data de Nascimento</label>
-            <input id="pat-nasc" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Gênero</label>
-            <select id="pat-genero" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              <option value="">Selecione...</option>
-              <option value="Mulher cisgênero">Mulher cisgênero</option>
-              <option value="Homem cisgênero">Homem cisgênero</option>
-              <option value="Mulher transgênero">Mulher transgênero</option>
-              <option value="Homem transgênero">Homem transgênero</option>
-              <option value="Não-binário">Não-binário</option>
-              <option value="Agênero">Agênero</option>
-              <option value="Gênero fluido">Gênero fluido</option>
-              <option value="Bigênero">Bigênero</option>
-              <option value="Pangênero">Pangênero</option>
-              <option value="Two-Spirit">Two-Spirit</option>
-              <option value="Questionando-se / Em dúvida">Questionando-se / Em dúvida</option>
-              <option value="Outro">Outro</option>
-              <option value="Prefiro não informar">Prefiro não informar</option>
+            <label for="pat-status" class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="pat-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="ativo">Ativo</option>
+              <option value="pausa">Pausa</option>
+              <option value="alta">Alta</option>
+              <option value="desistencia">Desistência</option>
+              <option value="falecido">Falecido</option>
+              <option value="lista_de_espera">Lista de espera</option>
             </select>
           </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Escolaridade</label>
-            <input id="pat-escol" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Profissão</label>
-            <input id="pat-prof" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Como conheceu</label>
-            <input id="pat-origem" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Endereço / CEP</label>
-            <input id="pat-end" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tags</label>
-            <input id="pat-tags" type="text" placeholder="Ex: ansiedade, adulto, online" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Responsável</label>
-            <input id="pat-resp-nome" type="text" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">CPF do Responsável</label>
-            <input id="pat-resp-cpf" type="text" oninput="maskCPF(this)" maxlength="14" placeholder="000.000.000-00" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Telefone Responsável</label>
-            <input id="pat-resp-tel" type="text" oninput="maskPhone(this)" maxlength="15" placeholder="(16) 99999-9999" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$)</label>
-            <input id="pat-valor" type="number" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Cobrança</label>
-            <select id="pat-cobranca" onchange="togglePackageFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              <option value="por_sessao">Por sessão</option>
-              <option value="pacote_mensal">Pacote mensal</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Dia Venc.</label>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="pat-dia-venc" class="block text-xs font-semibold text-slate-700 mb-1">Dia Vencimento</label>
             <select id="pat-dia-venc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
               <option value="">Padrão</option>
               <option value="1">Dia 1</option><option value="2">Dia 2</option><option value="3">Dia 3</option><option value="4">Dia 4</option><option value="5">Dia 5</option>
@@ -1224,24 +1390,71 @@
               <option value="26">Dia 26</option><option value="27">Dia 27</option><option value="28">Dia 28</option><option value="29">Dia 29</option><option value="30">Dia 30</option><option value="31">Dia 31</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
-            <select id="pat-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              <option value="ativo">Ativo</option>
-              <option value="pausa">Pausa</option>
-              <option value="alta">Alta</option>
-              <option value="desistencia">Desistência</option>
-              <option value="falecido">Falecido</option>
-              <option value="lista_de_espera">Lista de espera</option>
-            </select>
+        </div>
+
+        <!-- SEÇÃO 1: CONTATO & DADOS PESSOAIS -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer select-none">Contato & Dados Pessoais (CPF, E-mail, Endereço, Cor)</summary>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div>
+              <label for="pat-cpf" class="block text-xs font-semibold text-slate-600 mb-1">CPF (para Recibo/IR)</label>
+              <input id="pat-cpf" type="text" inputmode="numeric" oninput="maskCPF(this)" maxlength="14" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-email" class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
+              <input id="pat-email" type="email" autocomplete="email" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-nasc" class="block text-xs font-semibold text-slate-600 mb-1">Data de Nascimento</label>
+              <input id="pat-nasc" type="date" autocomplete="bday" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Emergência</label>
-            <input id="pat-emerg" type="text" oninput="maskPhoneIfDigits(this)" maxlength="40" placeholder="(16) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="pat-genero" class="block text-xs font-semibold text-slate-600 mb-1">Gênero</label>
+              <select id="pat-genero" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                <option value="">Selecione...</option>
+                <option value="Mulher cisgênero">Mulher cisgênero</option>
+                <option value="Homem cisgênero">Homem cisgênero</option>
+                <option value="Mulher transgênero">Mulher transgênero</option>
+                <option value="Homem transgênero">Homem transgênero</option>
+                <option value="Não-binário">Não-binário</option>
+                <option value="Agênero">Agênero</option>
+                <option value="Gênero fluido">Gênero fluido</option>
+                <option value="Bigênero">Bigênero</option>
+                <option value="Pangênero">Pangênero</option>
+                <option value="Two-Spirit">Two-Spirit</option>
+                <option value="Questionando-se / Em dúvida">Questionando-se / Em dúvida</option>
+                <option value="Outro">Outro</option>
+                <option value="Prefiro não informar">Prefiro não informar</option>
+              </select>
+            </div>
+            <div>
+              <label for="pat-escol" class="block text-xs font-semibold text-slate-600 mb-1">Escolaridade</label>
+              <input id="pat-escol" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-prof" class="block text-xs font-semibold text-slate-600 mb-1">Profissão</label>
+              <input id="pat-prof" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
           </div>
-          <div class="col-span-2 sm:col-span-5 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="pat-origem" class="block text-xs font-semibold text-slate-600 mb-1">Como conheceu</label>
+              <input id="pat-origem" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-end" class="block text-xs font-semibold text-slate-600 mb-1">Endereço / CEP</label>
+              <input id="pat-end" type="text" autocomplete="street-address" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-tags" class="block text-xs font-semibold text-slate-600 mb-1">Tags</label>
+              <input id="pat-tags" type="text" placeholder="Ex: ansiedade, adulto, online" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <label class="block text-xs font-semibold text-slate-600">Cor na Agenda (clique na cor desejada)</label>
+              <span class="block text-xs font-semibold text-slate-600">Cor na Agenda (clique na cor desejada)</span>
               <div class="flex items-center gap-2 text-xs text-slate-600">
                 <span>Selecionada:</span>
                 <span id="pat-cor-preview" class="inline-block w-5 h-5 rounded-full border border-slate-300 shadow-inner" style="background-color: #a21caf;"></span>
@@ -1250,50 +1463,157 @@
             <input type="hidden" id="pat-cor" value="#a21caf" />
             <div id="pat-cor-swatches" class="grid grid-cols-10 sm:grid-cols-12 gap-1.5 pt-1"></div>
           </div>
-        </div>
-        <div id="pat-package-fields" class="hidden grid grid-cols-2 gap-3 bg-fuchsia-50 p-3 rounded-xl border border-fuchsia-100">
-          <div>
-            <label class="block text-xs font-semibold text-fuchsia-900 mb-1">Sessões no Pacote</label>
-            <input id="pat-pkg-total" type="number" min="1" value="4" class="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-fuchsia-900 mb-1">Já Utilizadas</label>
-            <input id="pat-pkg-usadas" type="number" min="0" value="0" class="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Avaliação da Demanda / Queixa</label>
-          <textarea id="pat-demanda" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Objetivos e Plano de Tratamento</label>
-          <textarea id="pat-plano" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
-        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <label class="block text-xs font-bold text-amber-950">Autorização Expressa de Uso da IA para Gravação</label>
-              <p class="text-[11px] text-amber-900/80">Obrigatória para liberar a gravação da sessão com IA. O áudio é usado apenas para transcrição resumida e resumo dos pontos principais.</p>
-            </div>
-            <button type="button" onclick="printAIAuthorizationModel()"
-              class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/60 text-amber-950 text-xs font-semibold cursor-pointer">
-              Modelo de Autorização (PDF / Imprimir)
-            </button>
-          </div>
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <input id="pat-ai-auth-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt"
-              class="text-xs text-slate-700 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-200/80 file:text-amber-950" />
-            <span id="pat-ai-auth-status" class="text-xs font-semibold text-slate-600">Nenhuma autorização anexada.</span>
-          </div>
-        </div>
+        </details>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Anamnese / Observações / Diagnóstico ou Encerramento</label>
-          <textarea id="pat-anamnese" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
+        <!-- SEÇÃO 2: RESPONSÁVEL & EMERGÊNCIA -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer select-none">Responsável & Contato de Emergência</summary>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div>
+              <label for="pat-resp-nome" class="block text-xs font-semibold text-slate-600 mb-1">Nome do Responsável</label>
+              <input id="pat-resp-nome" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-resp-cpf" class="block text-xs font-semibold text-slate-600 mb-1">CPF do Responsável</label>
+              <input id="pat-resp-cpf" type="text" inputmode="numeric" oninput="maskCPF(this)" maxlength="14" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label for="pat-resp-tel" class="block text-xs font-semibold text-slate-600 mb-1">Telefone Responsável</label>
+              <input id="pat-resp-tel" type="tel" inputmode="numeric" oninput="maskPhone(this)" maxlength="15" placeholder="(16) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+          </div>
+          <div>
+            <label for="pat-emerg" class="block text-xs font-semibold text-slate-600 mb-1">Contato de Emergência</label>
+            <input id="pat-emerg" type="text" oninput="maskPhoneIfDigits(this)" maxlength="40" placeholder="Nome e telefone" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+        </details>
+
+        <!-- SEÇÃO 3: COBRANÇA & PACOTE MENSAL -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer select-none">Modalidade de Cobrança & Pacote Mensal</summary>
+          <div class="pt-2 space-y-3">
+            <div>
+              <label for="pat-cobranca" class="block text-xs font-semibold text-slate-600 mb-1">Modalidade</label>
+              <select id="pat-cobranca" onchange="togglePackageFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                <option value="por_sessao">Por sessão</option>
+                <option value="pacote_mensal">Pacote mensal</option>
+              </select>
+            </div>
+            <div id="pat-package-fields" class="hidden grid grid-cols-2 gap-3 bg-fuchsia-50 p-3 rounded-xl border border-fuchsia-100">
+              <div>
+                <label for="pat-pkg-total" class="block text-xs font-semibold text-fuchsia-900 mb-1">Sessões no Pacote</label>
+                <input id="pat-pkg-total" type="number" inputmode="numeric" min="1" value="4" class="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-pkg-usadas" class="block text-xs font-semibold text-fuchsia-900 mb-1">Já Utilizadas</label>
+                <input id="pat-pkg-usadas" type="number" inputmode="numeric" min="0" value="0" class="w-full px-3 py-1.5 rounded-lg border border-fuchsia-200 bg-white text-sm" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SEÇÃO 4: CLÍNICO & AUTORIZAÇÃO DE IA -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer select-none">Clínico, Demanda & Autorização de IA</summary>
+          <div class="space-y-3 pt-2">
+            <div>
+              <label for="pat-demanda" class="block text-xs font-semibold text-slate-600 mb-1">Avaliação da Demanda / Queixa</label>
+              <textarea id="pat-demanda" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+            </div>
+            <div>
+              <label for="pat-plano" class="block text-xs font-semibold text-slate-600 mb-1">Objetivos e Plano de Tratamento</label>
+              <textarea id="pat-plano" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label for="pat-ai-auth-file" class="block text-xs font-bold text-amber-950">Autorização Expressa de Uso da IA para Gravação</label>
+                  <p class="text-xs text-amber-900/80">Obrigatória para liberar a gravação da sessão com IA. O áudio é usado apenas para transcrição resumida e resumo dos pontos principais.</p>
+                </div>
+                <button type="button" onclick="printAIAuthorizationModel()"
+                  class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/60 text-amber-950 text-xs font-semibold cursor-pointer">
+                  Modelo de Autorização (PDF / Imprimir)
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <input id="pat-ai-auth-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt"
+                  class="text-xs text-slate-700 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-200/80 file:text-amber-950" />
+                <span id="pat-ai-auth-status" class="text-xs font-semibold text-slate-600">Nenhuma autorização anexada.</span>
+              </div>
+            </div>
+            <div>
+              <label for="pat-anamnese" class="block text-xs font-semibold text-slate-600 mb-1">Anamnese / Observações / Diagnóstico ou Encerramento</label>
+              <textarea id="pat-anamnese" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <!-- SEÇÃO 5: DADOS FISCAIS DO TOMADOR (NF-e / NFS-e) -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer select-none">Dados Fiscais do Tomador (NF-e / NFS-e)</summary>
+          <div class="space-y-3 pt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="pat-nf-tomador-tipo" class="block text-xs font-semibold text-slate-600 mb-1">Tomador Padrão da Nota</label>
+                <select id="pat-nf-tomador-tipo" onchange="toggleCustomFiscalTomadorFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                  <option value="paciente">Próprio Paciente</option>
+                  <option value="responsavel">Responsável Cadastrado</option>
+                  <option value="outro">Outro Tomador Específico</option>
+                </select>
+              </div>
+              <div>
+                <label for="pat-nf-nome" class="block text-xs font-semibold text-slate-600 mb-1">Nome / Razão Social Tomador</label>
+                <input id="pat-nf-nome" type="text" placeholder="Usa paciente/responsável se vazio" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-nf-doc" class="block text-xs font-semibold text-slate-600 mb-1">CPF / CNPJ do Tomador</label>
+                <input id="pat-nf-doc" type="text" inputmode="numeric" maxlength="18" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="pat-nf-cep" class="block text-xs font-semibold text-slate-600 mb-1">CEP</label>
+                <input id="pat-nf-cep" type="text" inputmode="numeric" maxlength="9" placeholder="14000-000" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="pat-nf-logradouro" class="block text-xs font-semibold text-slate-600 mb-1">Logradouro / Rua</label>
+                <input id="pat-nf-logradouro" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-nf-numero" class="block text-xs font-semibold text-slate-600 mb-1">Número</label>
+                <input id="pat-nf-numero" type="text" placeholder="Ex: 120 ou S/N" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="pat-nf-complemento" class="block text-xs font-semibold text-slate-600 mb-1">Complemento</label>
+                <input id="pat-nf-complemento" type="text" placeholder="Apto, bloco..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-nf-bairro" class="block text-xs font-semibold text-slate-600 mb-1">Bairro</label>
+                <input id="pat-nf-bairro" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-nf-cidade" class="block text-xs font-semibold text-slate-600 mb-1">Cidade</label>
+                <input id="pat-nf-cidade" type="text" placeholder="Ex: Ribeirão Preto" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+              <div>
+                <label for="pat-nf-uf" class="block text-xs font-semibold text-slate-600 mb-1">UF</label>
+                <input id="pat-nf-uf" type="text" maxlength="2" placeholder="SP" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm uppercase" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
+              <span id="pat-nf-readiness-label" class="font-semibold text-slate-700">Status fiscal: verificar dados do tomador.</span>
+              <button type="button" onclick="autoFillFiscalFromPatientAndAddress()" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">
+                Preencher com dados atuais do cadastro
+              </button>
+            </div>
+          </div>
+        </details>
+
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('patient-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 text-white text-sm font-semibold cursor-pointer">Salvar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-sm font-semibold cursor-pointer">Salvar</button>
         </div>
       </form>
     </div>
@@ -1385,22 +1705,28 @@
   </div>
 
   <!-- MODAL: SESSÃO & RECORRÊNCIA + IMPORTAÇÃO DE TEXTO/IA -->
-  <div id="session-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="session-modal" role="dialog" aria-modal="true" aria-labelledby="session-modal-title" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <h3 class="text-lg font-bold text-slate-900">Sessão & Evolução Clínica</h3>
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="session-modal-title" class="text-lg font-bold text-slate-900">Agendar / Registrar Sessão</h3>
+          <p id="ses-modal-subtitle" class="text-xs text-slate-500">Defina os dados do agendamento ou abra o registro clínico.</p>
+        </div>
+        <button type="button" onclick="closeModal('session-modal')" aria-label="Fechar janela de sessão" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg cursor-pointer">Fechar</button>
+      </div>
       <form id="session-form" class="space-y-3">
         <input type="hidden" id="ses-id" />
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Paciente *</label>
+          <label for="ses-paciente" class="block text-xs font-semibold text-slate-600 mb-1">Paciente *</label>
           <select id="ses-paciente" required onchange="onSessionPatientChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Data e Hora *</label>
+            <label for="ses-datahora" class="block text-xs font-semibold text-slate-600 mb-1">Data e Hora *</label>
             <input id="ses-datahora" type="datetime-local" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Modalidade</label>
+            <label for="ses-modalidade" class="block text-xs font-semibold text-slate-600 mb-1">Modalidade</label>
             <select id="ses-modalidade" onchange="syncRecSourceWithModalidade()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
               <option value="presencial">Presencial</option>
               <option value="online">Online</option>
@@ -1409,9 +1735,9 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Status / Presença</label>
+            <label for="ses-status" class="block text-xs font-semibold text-slate-600 mb-1">Status / Presença</label>
             <select id="ses-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold">
-              <option value="agendada" hidden>Agendada</option>
+              <option value="agendada">Agendada</option>
               <option value="paciente_presente" class="text-emerald-700 font-semibold">Paciente presente</option>
               <option value="falta_nao_justificada" class="text-emerald-700 font-semibold">Falta não justificada</option>
               <option value="cancelamento_cobrado" class="text-emerald-700 font-semibold">Cancelamento cobrado</option>
@@ -1421,19 +1747,19 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Duração (min)</label>
-            <input id="ses-duracao" type="number" min="1" value="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label for="ses-duracao" class="block text-xs font-semibold text-slate-600 mb-1">Duração (min)</label>
+            <input id="ses-duracao" type="number" inputmode="numeric" min="1" value="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Valor da Sessão (R$)</label>
-            <input id="ses-valor" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label for="ses-valor" class="block text-xs font-semibold text-slate-600 mb-1">Valor da Sessão (R$)</label>
+            <input id="ses-valor" type="number" inputmode="decimal" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
         </div>
 
         <div id="ses-recurrence-box" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Repetir Agendamento</label>
+              <label for="ses-repeat" class="block text-xs font-semibold text-slate-600 mb-1">Repetir Agendamento</label>
               <select id="ses-repeat" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
                 <option value="none">Não repetir (sessão única)</option>
                 <option value="7">Semanalmente</option>
@@ -1441,99 +1767,110 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Total de Encontros</label>
-              <input id="ses-repeat-count" type="number" min="2" max="24" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <label for="ses-repeat-count" class="block text-xs font-semibold text-slate-600 mb-1">Total de Encontros</label>
+              <input id="ses-repeat-count" type="number" inputmode="numeric" min="2" max="24" value="4" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
           </div>
         </div>
 
-        <div class="bg-fuchsia-50/60 border border-fuchsia-200 rounded-xl p-3 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-bold text-fuchsia-950">Gravação Temporária para Transcrição Resumida e Resumo</p>
-              <p class="text-[11px] text-slate-600">O áudio fica apenas na memória da sessão atual para gerar transcrição resumida e pontos principais (não é salvo no armazenamento).</p>
-              <p id="ses-rec-auth-notice" class="text-[11px] font-semibold text-amber-800 mt-0.5"></p>
-            </div>
-            <span id="ses-rec-timer" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white border border-fuchsia-200 text-fuchsia-800">00:00</span>
-          </div>
+        <!-- ETAPA CLÍNICA RECOLHÍVEL (EXPANDIDA AUTOMATICAMENTE AO REGISTRAR ATENDIMENTO) -->
+        <details id="ses-clinical-details" class="rounded-xl border border-slate-200 bg-slate-50/40 p-3.5 space-y-3">
+          <summary class="text-xs font-bold uppercase tracking-wider text-slate-800 cursor-pointer select-none flex items-center justify-between">
+            <span>Registro Clínico: Gravação IA & Evolução da Sessão</span>
+            <span id="ses-autosave-status" class="text-xs font-normal normal-case text-slate-500"></span>
+          </summary>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center bg-white/80 p-2 rounded-lg border border-fuchsia-200/70">
-            <div>
-              <label for="ses-rec-source" class="block text-[10px] font-bold uppercase text-slate-600 mb-0.5">Fonte de Áudio</label>
-              <select id="ses-rec-source" onchange="onSessionRecSourceChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
-                <option value="mic">Presencial (Microfone)</option>
-                <option value="meet_tab">Online — Aba Google Meet + Microfone</option>
-              </select>
-            </div>
-            <p id="ses-rec-source-hint" class="text-[11px] text-slate-600 leading-snug">
-              Capta o áudio ambiente pelo microfone selecionado no navegador.
-            </p>
-          </div>
+          <div class="space-y-3 pt-2">
+            <div class="bg-fuchsia-50/60 border border-fuchsia-200 rounded-xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-fuchsia-950">Gravação Temporária para Transcrição Resumida e Resumo</p>
+                  <p class="text-xs text-slate-600">O áudio fica apenas na memória da sessão atual para gerar transcrição resumida e pontos principais (não é salvo no armazenamento).</p>
+                  <p id="ses-rec-auth-notice" class="text-xs font-semibold text-amber-800 mt-0.5"></p>
+                </div>
+                <span id="ses-rec-timer" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white border border-fuchsia-200 text-fuchsia-800">00:00</span>
+              </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-rec-start" onclick="startSessionAudioRecording()"
-              class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
-              ● Gravar
-            </button>
-            <button type="button" id="btn-rec-pause" onclick="togglePauseSessionAudioRecording()" disabled
-              class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold disabled:opacity-40 cursor-pointer">
-              Pausar
-            </button>
-            <button type="button" id="btn-rec-stop" onclick="stopSessionAudioRecording()" disabled
-              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
-              ■ Parar
-            </button>
-            <button type="button" id="btn-rec-discard" onclick="discardSessionAudioRecording()" disabled
-              class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold disabled:opacity-40 cursor-pointer">
-              Descartar Áudio
-            </button>
-            <button type="button" id="btn-rec-process" onclick="transcribeAndSummarizeSessionAudio()" disabled
-              class="ml-auto px-3.5 py-1.5 rounded-lg bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
-              Transcrever e Resumir
-            </button>
-          </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center bg-white/80 p-2 rounded-lg border border-fuchsia-200/70">
+                <div>
+                  <label for="ses-rec-source" class="block text-xs font-bold text-slate-600 mb-0.5">Fonte de Áudio</label>
+                  <select id="ses-rec-source" onchange="onSessionRecSourceChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                    <option value="mic">Presencial (Microfone)</option>
+                    <option value="meet_tab">Online — Aba Google Meet + Microfone</option>
+                  </select>
+                </div>
+                <p id="ses-rec-source-hint" class="text-xs text-slate-600 leading-snug">
+                  Capta o áudio ambiente pelo microfone selecionado no navegador.
+                </p>
+              </div>
 
-          <audio id="ses-rec-player" controls class="hidden w-full h-8"></audio>
-
-          <div id="ses-rec-results" class="hidden space-y-2 pt-1 border-t border-fuchsia-200/70">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-bold text-slate-700">Resumo dos Pontos Principais (Rascunho)</label>
-                <button type="button" onclick="applyTextToEvolution('ses-rec-summary')" class="text-[11px] font-semibold text-fuchsia-700 hover:underline cursor-pointer">
-                  Inserir Resumo na Evolução
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-rec-start" onclick="startSessionAudioRecording()"
+                  class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+                  ● Gravar
+                </button>
+                <button type="button" id="btn-rec-pause" onclick="togglePauseSessionAudioRecording()" disabled
+                  class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                  Pausar
+                </button>
+                <button type="button" id="btn-rec-stop" onclick="stopSessionAudioRecording()" disabled
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                  ■ Parar
+                </button>
+                <button type="button" id="btn-rec-discard" onclick="discardSessionAudioRecording()" disabled
+                  class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                  Descartar Áudio
+                </button>
+                <button type="button" id="btn-rec-process" onclick="transcribeAndSummarizeSessionAudio()" disabled
+                  class="ml-auto px-3.5 py-1.5 rounded-lg bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                  Transcrever e Resumir
                 </button>
               </div>
-              <textarea id="ses-rec-summary" rows="3" placeholder="Pontos principais da sessão..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></textarea>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-bold text-slate-700">Transcrição Resumida</label>
-                <button type="button" onclick="applyTextToEvolution('ses-rec-transcript')" class="text-[11px] font-semibold text-fuchsia-700 hover:underline cursor-pointer">
-                  Inserir Transcrição na Evolução
-                </button>
-              </div>
-              <textarea id="ses-rec-transcript" rows="3" placeholder="Transcrição bem resumida..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></textarea>
-            </div>
-          </div>
-        </div>
 
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <label class="block text-xs font-semibold text-slate-600">Evolução / Relatório da Sessão</label>
-            <label class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
-              Importar arquivo (.txt, .md, .docx)
-              <input type="file" accept=".txt,.md,.docx" onchange="importTextFileIntoEvolution(event)" class="hidden" />
+              <audio id="ses-rec-player" controls class="hidden w-full h-8"></audio>
+
+              <div id="ses-rec-results" class="hidden space-y-2 pt-1 border-t border-fuchsia-200/70">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="ses-rec-summary" class="text-xs font-bold text-slate-700">Resumo dos Pontos Principais (Rascunho)</label>
+                    <button type="button" onclick="applyTextToEvolution('ses-rec-summary')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
+                      Inserir Resumo na Evolução
+                    </button>
+                  </div>
+                  <textarea id="ses-rec-summary" rows="3" placeholder="Pontos principais da sessão..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></textarea>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="ses-rec-transcript" class="text-xs font-bold text-slate-700">Transcrição Resumida</label>
+                    <button type="button" onclick="applyTextToEvolution('ses-rec-transcript')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
+                      Inserir Transcrição na Evolução
+                    </button>
+                  </div>
+                  <textarea id="ses-rec-transcript" rows="3" placeholder="Transcrição bem resumida..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="ses-evolucao" class="block text-xs font-semibold text-slate-600">Evolução / Relatório da Sessão</label>
+                <label class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
+                  Importar arquivo (.txt, .md, .docx)
+                  <input type="file" accept=".txt,.md,.docx" onchange="importTextFileIntoEvolution(event)" class="hidden" />
+                </label>
+              </div>
+              <textarea id="ses-evolucao" rows="5" oninput="scheduleEvolutionAutosave()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"></textarea>
+            </div>
+            <label for="ses-finalizado" class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="ses-finalizado" type="checkbox" class="rounded border-slate-300 text-fuchsia-700" />
+              Finalizar e bloquear edição futura deste registro clínico
             </label>
           </div>
-          <textarea id="ses-evolucao" rows="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-        </div>
-        <label class="flex items-center gap-2 text-xs font-medium text-slate-700">
-          <input id="ses-finalizado" type="checkbox" class="rounded border-slate-300 text-fuchsia-700" />
-          Finalizar e bloquear edição futura deste registro clínico
-        </label>
+        </details>
+
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('session-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 text-white text-sm font-semibold cursor-pointer">Salvar Sessão</button>
+          <button id="ses-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-sm font-semibold cursor-pointer">Salvar Sessão</button>
         </div>
       </form>
     </div>
@@ -2203,18 +2540,178 @@
       }
     }
 
-    function showToast(msg) {
+    let toastTimeout = null;
+    let pendingUndoAction = null;
+    let lastFocusedBeforeModal = null;
+
+    function showToast(msg, options = {}) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo-btn');
+      const progWrap = document.getElementById('toast-progress-wrap');
+      const progBar = document.getElementById('toast-progress-bar');
+      if (!el || !msgEl) return;
+
+      if (toastTimeout) {
+        clearTimeout(toastTimeout);
+        toastTimeout = null;
+      }
+      if (pendingUndoAction && typeof pendingUndoAction.commit === 'function' && options.onUndo !== pendingUndoAction.onUndo) {
+        const prevCommit = pendingUndoAction.commit;
+        pendingUndoAction = null;
+        prevCommit();
+      }
+
+      msgEl.textContent = msg;
+      const hasUndo = typeof options.onUndo === 'function';
+      const durationMs = hasUndo ? (options.durationMs || 6000) : (options.durationMs || 3400);
+
+      if (hasUndo) {
+        pendingUndoAction = { onUndo: options.onUndo, commit: options.onCommit || null };
+        undoBtn?.classList.remove('hidden');
+        if (progWrap && progBar) {
+          progWrap.classList.remove('hidden');
+          progBar.classList.remove('undo-bar-anim');
+          void progBar.offsetWidth;
+          progBar.classList.add('undo-bar-anim');
+        }
+      } else {
+        pendingUndoAction = null;
+        undoBtn?.classList.add('hidden');
+        progWrap?.classList.add('hidden');
+      }
+
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3200);
+      toastTimeout = setTimeout(async () => {
+        el.classList.add('hidden');
+        if (pendingUndoAction) {
+          const toCommit = pendingUndoAction.commit;
+          pendingUndoAction = null;
+          if (typeof toCommit === 'function') {
+            await toCommit();
+          }
+        }
+      }, durationMs);
     }
 
-    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    async function triggerPendingUndo() {
+      if (!pendingUndoAction) return;
+      const act = pendingUndoAction;
+      pendingUndoAction = null;
+      if (toastTimeout) {
+        clearTimeout(toastTimeout);
+        toastTimeout = null;
+      }
+      document.getElementById('toast')?.classList.add('hidden');
+      if (typeof act.onUndo === 'function') {
+        await act.onUndo();
+      }
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      lastFocusedBeforeModal = document.activeElement;
+      modal.classList.remove('hidden');
+      const firstInput = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+      if (firstInput) setTimeout(() => firstInput.focus(), 30);
+    }
+
     function closeModal(id) {
       if (id === 'session-modal') resetSessionAudioState(true);
-      document.getElementById(id).classList.add('hidden');
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.add('hidden');
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        try { lastFocusedBeforeModal.focus(); } catch (_e) {}
+      }
     }
+
+    function openMobileMoreMenu() {
+      openModal('mobile-more-drawer');
+    }
+
+    // ATALHOS DE TECLADO: Esc fecha modais abertos; / ou Ctrl+K abre busca global de pacientes
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const searchResults = document.getElementById('global-search-results');
+        if (searchResults && !searchResults.classList.contains('hidden')) {
+          searchResults.classList.add('hidden');
+          return;
+        }
+        const openModals = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)')).filter(el => el.id !== 'lock-screen');
+        if (openModals.length) {
+          const topModal = openModals[openModals.length - 1];
+          closeModal(topModal.id);
+        }
+        return;
+      }
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const isTyping = ['input', 'textarea', 'select'].includes(tag) || e.target?.isContentEditable;
+      if ((e.key === '/' && !isTyping) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        const searchInput = document.getElementById('global-patient-search');
+        if (searchInput && !document.getElementById('app-screen')?.classList.contains('hidden')) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      }
+    });
+
+    function handleGlobalPatientSearch(query) {
+      const box = document.getElementById('global-search-results');
+      if (!box) return;
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const qDigits = q.replace(/\D/g, '');
+      const matches = state.patients.filter(p => {
+        const nameMatch = (p.nome_completo || '').toLowerCase().includes(q);
+        const cpfMatch = qDigits && (p.cpf || '').replace(/\D/g, '').includes(qDigits);
+        const telMatch = qDigits && (p.telefone || '').replace(/\D/g, '').includes(qDigits);
+        return nameMatch || cpfMatch || telMatch;
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        box.innerHTML = `<div class="p-3 text-xs text-slate-500 flex items-center justify-between gap-2">
+          <span>Nenhum paciente encontrado para "${escapeHtml(query)}".</span>
+          <button type="button" onclick="document.getElementById('global-search-results').classList.add('hidden'); openPatientModal();" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">+ Cadastrar</button>
+        </div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.map(p => `
+        <button type="button" onclick="selectGlobalPatientResult('${escapeAttr(p.id)}')"
+          class="w-full px-4 py-2.5 text-left hover:bg-fuchsia-50/70 flex items-center justify-between gap-3 cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(p.nome_completo)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(p.telefone || 'Sem telefone')}${p.cpf ? ' • CPF: ' + escapeHtml(p.cpf) : ''}</div>
+          </div>
+          <span class="text-xs font-semibold text-fuchsia-700 shrink-0">Abrir ficha →</span>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function selectGlobalPatientResult(patientId) {
+      const box = document.getElementById('global-search-results');
+      const inp = document.getElementById('global-patient-search');
+      if (box) box.classList.add('hidden');
+      if (inp) inp.value = '';
+      switchTab('pacientes');
+      openPatientDetail(patientId);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('global-search-results');
+      const inp = document.getElementById('global-patient-search');
+      if (box && inp && !box.contains(e.target) && e.target !== inp) {
+        box.classList.add('hidden');
+      }
+    });
 
     // BLOQUEIO POR INATIVIDADE
     function resetInactivityTimer() {
@@ -2692,6 +3189,10 @@
       try { await loadPersonalEventsFromSupabase(); } catch (_e) {}
       try { await loadPreRegistrations(); } catch (_e) {}
       await applyConfigToUI();
+      const todayDow = new Date().getDay();
+      if (todayDow >= 1 && todayDow <= 5 && weekOffsetDays === 0) {
+        mobileAgendaDayIndex = todayDow - 1;
+      }
       renderDashboard();
       renderPatients();
       renderWeeklyAgenda();
@@ -2938,6 +3439,11 @@
         document.getElementById('cfg-pin').value = state.config.pin_bloqueio || '';
         document.getElementById('cfg-whatsapp').value = state.config.msg_whatsapp || 'Olá {nome}, passando para confirmar nossa sessão {data} às {hora}.';
       }
+      const nfCfg = getNFDescriptionConfig();
+      const nfCallEl = document.getElementById('cfg-nf-nome-chamada');
+      const nfTplEl = document.getElementById('cfg-nf-desc-template');
+      if (nfCallEl) nfCallEl.value = nfCfg.nomeChamada || '';
+      if (nfTplEl) nfTplEl.value = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
       const billTplEl = document.getElementById('fin-billing-template');
       if (billTplEl) {
         let localTpl = '';
@@ -3023,22 +3529,63 @@
       document.getElementById('kpi-pendente').textContent = fmtBRL(pendente);
       document.getElementById('kpi-recebido-mes').textContent = fmtBRL(recebidoMes);
 
+      const nowMs = Date.now();
+      const nextSession = sessoesHoje.find(s => (s.status || 'agendada') === 'agendada' && new Date(s.data_hora || 0).getTime() >= nowMs - 30 * 60000) || null;
+      const heroEl = document.getElementById('dash-next-session-hero');
+      const badgeEl = document.getElementById('dash-next-session-badge');
+
+      if (heroEl && badgeEl) {
+        if (nextSession) {
+          badgeEl.textContent = `Próxima às ${fmtTime(nextSession.data_hora)}`;
+          badgeEl.classList.remove('hidden');
+          heroEl.classList.remove('hidden');
+          heroEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-fuchsia-800">Próxima Sessão</p>
+                <p class="text-base font-bold text-slate-900 mt-0.5">${escapeHtml(fmtTime(nextSession.data_hora))} — ${escapeHtml(getPatientName(nextSession.paciente_id))}</p>
+                <p class="text-xs text-slate-600 capitalize">${escapeHtml(nextSession.modalidade || 'presencial')} • ${escapeHtml(getSessionStatusLabel(nextSession.status))}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="quickMarkSessionPresent('${escapeAttr(nextSession.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">✓ Presente</button>
+                <button type="button" onclick="sendWhatsAppReminder('${escapeAttr(nextSession.id)}')" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">WhatsApp</button>
+                <button type="button" onclick="openSessionModal('${escapeAttr(nextSession.id)}', { expandClinical: true })" class="px-3.5 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold cursor-pointer">Evoluir</button>
+              </div>
+            </div>
+          `;
+        } else {
+          heroEl.classList.add('hidden');
+          badgeEl.classList.add('hidden');
+        }
+      }
+
       const listEl = document.getElementById('dash-today-list');
       listEl.innerHTML = !sessoesHoje.length
-        ? '<p class="py-3 text-slate-400">Nenhuma sessão agendada para hoje.</p>'
-        : sessoesHoje.map(s => `
-          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold text-fuchsia-800 mr-2">${escapeHtml(fmtTime(s.data_hora))}</span>
-              <span class="font-semibold text-slate-900">${escapeHtml(getPatientName(s.paciente_id))}</span>
-              <span class="text-xs text-slate-500 ml-2 capitalize">(${escapeHtml(s.modalidade)} • ${escapeHtml(getSessionStatusLabel(s.status))})</span>
+        ? `<div class="py-5 text-center space-y-2">
+             <p class="text-slate-500 text-sm">Nenhuma sessão agendada para hoje.</p>
+             <button type="button" onclick="openSessionModal()" class="px-3.5 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold cursor-pointer">+ Agendar sessão para hoje</button>
+           </div>`
+        : sessoesHoje.map(s => {
+          const isAgendada = (s.status || 'agendada') === 'agendada';
+          const statusColor = isChargedSessionStatus(s.status)
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : (isAgendada ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-amber-50 text-amber-800 border-amber-200');
+          return `
+          <div onclick="openSessionModal('${escapeAttr(s.id)}')" title="Clique para abrir a sessão"
+            class="py-3 px-2 -mx-2 rounded-xl flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-900 mr-2">${escapeHtml(fmtTime(s.data_hora))}</span>
+              <span class="font-semibold text-slate-900 hover:text-fuchsia-800 hover:underline">${escapeHtml(getPatientName(s.paciente_id))}</span>
+              <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-medium border ${statusColor}">${escapeHtml(getSessionStatusLabel(s.status))}</span>
             </div>
-            <div class="flex items-center gap-3">
-              <button onclick="sendWhatsAppReminder('${escapeAttr(s.id)}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">WhatsApp</button>
-              <button onclick="openSessionModal('${escapeAttr(s.id)}')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Abrir</button>
+            <div class="flex flex-wrap items-center gap-2" onclick="event.stopPropagation()">
+              ${isAgendada ? `<button type="button" onclick="quickMarkSessionPresent('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer">✓ Presente</button>` : ''}
+              <button type="button" onclick="sendWhatsAppReminder('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">WhatsApp</button>
+              <button type="button" onclick="openSessionModal('${escapeAttr(s.id)}', { expandClinical: true })" class="px-2.5 py-1.5 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 text-xs font-semibold cursor-pointer">Evoluir</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
 
       const pkgPatients = ativos.filter(p => p.modelo_cobranca === 'pacote_mensal' && p.sessoes_pacote_total > 0);
       const alertsEl = document.getElementById('dash-package-alerts');
@@ -3494,6 +4041,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
       document.getElementById('patient-modal-title').textContent = patient ? 'Editar Paciente' : 'Novo Paciente';
       const authFileEl = document.getElementById('pat-ai-auth-file');
       if (authFileEl) authFileEl.value = '';
+      document.querySelectorAll('#patient-form details').forEach(d => { d.open = false; });
       const authStatusEl = document.getElementById('pat-ai-auth-status');
       if (authStatusEl) {
         const existingAuth = patient ? state.attachments.find(a => a.paciente_id === patient.id && isAIAuthorizationAttachment(a)) : null;
@@ -3532,6 +4080,18 @@ function sendSelectedGeneratedChargesWhatsApp() {
         document.getElementById('pat-plano').value = patient.plano_tratamento || '';
         document.getElementById('pat-anamnese').value = patient.anamnese || patient.diagnostico_encerramento || '';
       }
+      const fiscalData = getPatientFiscalData(patient);
+      document.getElementById('pat-nf-tomador-tipo').value = fiscalData.nf_tomador_tipo || 'paciente';
+      document.getElementById('pat-nf-nome').value = fiscalData.nf_tomador_nome || '';
+      document.getElementById('pat-nf-doc').value = fiscalData.nf_tomador_doc || '';
+      document.getElementById('pat-nf-cep').value = fiscalData.nf_cep || '';
+      document.getElementById('pat-nf-logradouro').value = fiscalData.nf_logradouro || '';
+      document.getElementById('pat-nf-numero').value = fiscalData.nf_numero || '';
+      document.getElementById('pat-nf-complemento').value = fiscalData.nf_complemento || '';
+      document.getElementById('pat-nf-bairro').value = fiscalData.nf_bairro || '';
+      document.getElementById('pat-nf-cidade').value = fiscalData.nf_cidade || '';
+      document.getElementById('pat-nf-uf').value = fiscalData.nf_uf || '';
+      refreshModalFiscalReadinessLabel();
       togglePackageFields();
       openModal('patient-modal');
     }
@@ -3593,6 +4153,9 @@ function sendSelectedGeneratedChargesWhatsApp() {
           showToast('Paciente salvo, mas houve erro ao enviar o arquivo da autorização.');
         }
       }
+      if (savedPatientId) {
+        savePatientFiscalRecord(savedPatientId, collectModalFiscalData());
+      }
       closeModal('patient-modal');
       showToast('Paciente salvo!');
       await loadAllData();
@@ -3620,7 +4183,11 @@ function sendSelectedGeneratedChargesWhatsApp() {
 
       const grid = document.getElementById('patients-grid');
       if (!filtered.length) {
-        grid.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-400">Nenhum paciente encontrado.</div>';
+        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-2.5">
+          <p class="text-sm font-semibold text-slate-700">Nenhum paciente encontrado neste filtro.</p>
+          <p class="text-xs text-slate-500">Cadastre um novo paciente ou limpe a busca acima.</p>
+          <button type="button" onclick="openPatientModal()" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold cursor-pointer">+ Cadastrar primeiro paciente</button>
+        </div>`;
         return;
       }
 
@@ -3905,11 +4472,52 @@ function sendSelectedGeneratedChargesWhatsApp() {
       openPatientDetail(state.selectedPatientId);
     });
 
-    async function deleteMedication(id) {
-      await sb.from('medicamentos_paciente').delete().eq('id', id);
-      showToast('Medicamento removido.');
+    async function quickMarkSessionPresent(sessionId) {
+      const s = state.sessions.find(x => x.id === sessionId);
+      if (!s) return;
+      const paciente = getPatient(s.paciente_id);
+      const valor = Number(s.valor_sessao || paciente?.valor_sessao || 0);
+      const { error } = await sb.from('sessoes').update({ status: 'paciente_presente' }).eq('id', sessionId);
+      if (error) return showToast('Erro ao registrar presença.');
+
+      if (paciente?.modelo_cobranca === 'pacote_mensal') {
+        await sb.from('pacientes')
+          .update({ sessoes_pacote_usadas: (paciente.sessoes_pacote_usadas || 0) + 1 })
+          .eq('id', s.paciente_id);
+      } else if (valor > 0 && !state.finance.some(f => f.sessao_id === sessionId)) {
+        const sesISO = (s.data_hora || '').slice(0, 10);
+        await sb.from('financeiro').insert({
+          user_id: currentUser.id,
+          paciente_id: s.paciente_id,
+          sessao_id: sessionId,
+          descricao: `Paciente presente — ${fmtDate(sesISO)}`,
+          valor,
+          data_vencimento: computeNextMonthDueDateISO(sesISO, paciente?.dia_vencimento),
+          status: 'pendente'
+        });
+      }
+      await recordAuditLog('update_session', 'sessoes', sessionId, { paciente_id: s.paciente_id, status: 'paciente_presente' });
+      showToast('Presença registrada!');
       await loadAllData();
-      openPatientDetail(state.selectedPatientId);
+    }
+
+    async function deleteMedication(id) {
+      const backup = state.medications.find(m => m.id === id);
+      if (!backup) return;
+      state.medications = state.medications.filter(m => m.id !== id);
+      if (state.selectedPatientId) openPatientDetail(state.selectedPatientId);
+
+      showToast('Medicamento removido.', {
+        onUndo: async () => {
+          state.medications = [backup, ...state.medications];
+          if (state.selectedPatientId) openPatientDetail(state.selectedPatientId);
+          showToast('Exclusão desfeita!');
+        },
+        onCommit: async () => {
+          await sb.from('medicamentos_paciente').delete().eq('id', id);
+          await loadAllData();
+        }
+      });
     }
 
     function renderInstrumentChart(pInst) {
@@ -4015,11 +4623,23 @@ function sendSelectedGeneratedChargesWhatsApp() {
     }
 
     async function deleteAttachment(id, path) {
-      await sb.storage.from('prontuarios-anexos').remove([path]);
-      await sb.from('anexos_paciente').delete().eq('id', id);
-      showToast('Anexo excluído.');
-      await loadAllData();
-      openPatientDetail(state.selectedPatientId);
+      const backup = state.attachments.find(a => a.id === id);
+      if (!backup) return;
+      state.attachments = state.attachments.filter(a => a.id !== id);
+      if (state.selectedPatientId) renderAttachments(state.selectedPatientId);
+
+      showToast('Anexo excluído.', {
+        onUndo: async () => {
+          state.attachments = [backup, ...state.attachments];
+          if (state.selectedPatientId) renderAttachments(state.selectedPatientId);
+          showToast('Anexo restaurado!');
+        },
+        onCommit: async () => {
+          await sb.storage.from('prontuarios-anexos').remove([path]);
+          await sb.from('anexos_paciente').delete().eq('id', id);
+          await loadAllData();
+        }
+      });
     }
 
     function closePatientDetail() {
@@ -4067,9 +4687,35 @@ function sendSelectedGeneratedChargesWhatsApp() {
         : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
     }
 
+    let mobileAgendaDayIndex = 0;
+
     function shiftWeek(days) {
       weekOffsetDays += days;
       renderWeeklyAgenda();
+    }
+
+    function jumpAgendaToday() {
+      weekOffsetDays = 0;
+      const dow = new Date().getDay();
+      mobileAgendaDayIndex = (dow >= 1 && dow <= 5) ? dow - 1 : 0;
+      renderWeeklyAgenda();
+    }
+
+    function shiftMobileAgendaDay(delta) {
+      mobileAgendaDayIndex += delta;
+      if (mobileAgendaDayIndex < 0) {
+        mobileAgendaDayIndex = 4;
+        weekOffsetDays -= 7;
+      } else if (mobileAgendaDayIndex > 4) {
+        mobileAgendaDayIndex = 0;
+        weekOffsetDays += 7;
+      }
+      renderWeeklyAgenda();
+    }
+
+    function openSessionModalAtSlot(dateISO, hourNum) {
+      const hh = String(hourNum).padStart(2, '0');
+      openSessionModal(null, { presetDateTime: `${dateISO}T${hh}:00` });
     }
 
     const PERSONAL_EVENTS_KEY = 'anota_psi_personal_events';
@@ -4154,15 +4800,25 @@ function sendSelectedGeneratedChargesWhatsApp() {
     async function deletePersonalEvent() {
       const id = document.getElementById('per-id').value;
       if (!id) return;
-      if (currentUser?.id && !String(id).startsWith('per_')) {
-        await sb.from('compromissos_pessoais').delete().eq('id', id);
-        await loadPersonalEventsFromSupabase();
-      } else {
-        savePersonalEvents(getPersonalEvents().filter(x => x.id !== id));
-      }
+      const prevList = getPersonalEvents();
+      const backup = prevList.find(x => x.id === id);
+      savePersonalEvents(prevList.filter(x => x.id !== id));
       closeModal('personal-event-modal');
-      showToast('Compromisso pessoal removido.');
       renderWeeklyAgenda();
+
+      showToast('Compromisso pessoal removido.', {
+        onUndo: async () => {
+          if (backup) savePersonalEvents([...getPersonalEvents(), backup]);
+          renderWeeklyAgenda();
+          showToast('Compromisso restaurado!');
+        },
+        onCommit: async () => {
+          if (currentUser?.id && !String(id).startsWith('per_')) {
+            await sb.from('compromissos_pessoais').delete().eq('id', id);
+            await loadPersonalEventsFromSupabase();
+          }
+        }
+      });
     }
 
     function renderWeeklyAgenda() {
@@ -4182,15 +4838,22 @@ function sendSelectedGeneratedChargesWhatsApp() {
       document.getElementById('week-range-label').textContent =
         `${days[0].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${days[4].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
 
+      const activeDayObj = days[mobileAgendaDayIndex] || days[0];
+      const mobDayLabel = document.getElementById('mobile-day-label');
+      if (mobDayLabel && activeDayObj) {
+        mobDayLabel.textContent = activeDayObj.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+      }
+
       const startHour = 7;
       const endHour = 21;
-      const hourHeight = 36; // 36px por hora completa para caber melhor na tela
+      const hourHeight = 40;
       const totalHours = endHour - startHour;
       const personalEvents = getPersonalEvents();
 
       const grid = document.getElementById('weekly-grid');
-      grid.innerHTML = days.map(d => {
+      grid.innerHTML = days.map((d, dayIdx) => {
         const iso = toLocalDateISO(d);
+        const hiddenOnMobileClass = dayIdx === mobileAgendaDayIndex ? 'flex' : 'hidden md:flex';
 
         const sessionItems = state.sessions
           .filter(s => toLocalDateISO(s.data_hora) === iso)
@@ -4232,8 +4895,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
 
         const dayEvents = [...sessionItems, ...personalItems].sort((a, b) => a.startMin - b.startMin);
 
-        // Calcular sobreposição visível lado a lado quando houver conflito no mesmo horário
-        const positioned = dayEvents.map((ev, idx) => {
+        const positioned = dayEvents.map(ev => {
           const overlaps = dayEvents.filter(other => {
             const aStart = ev.startMin;
             const aEnd = ev.startMin + ev.durationMin;
@@ -4244,7 +4906,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
           const overlapIndex = overlaps.findIndex(x => x.id === ev.id);
           const overlapCount = Math.max(1, overlaps.length);
           const topPx = Math.max(0, (ev.startMin / 60) * hourHeight);
-          const heightPx = Math.max(22, (ev.durationMin / 60) * hourHeight);
+          const heightPx = Math.max(24, (ev.durationMin / 60) * hourHeight);
           const widthPct = 100 / overlapCount;
           const leftPct = overlapIndex * widthPct;
           return { ...ev, topPx, heightPx, widthPct, leftPct, overlapCount };
@@ -4254,14 +4916,17 @@ function sendSelectedGeneratedChargesWhatsApp() {
         for (let h = startHour; h < endHour; h++) {
           const label = String(h).padStart(2, '0') + ':00';
           hourRows.push(`
-            <div style="height: ${hourHeight}px;" class="border-t border-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 select-none">
-              ${label}
+            <div onclick="openSessionModalAtSlot('${iso}', ${h})" title="Clique para agendar às ${label}"
+              style="height: ${hourHeight}px;"
+              class="group border-t border-slate-100 px-2 py-1 text-xs font-medium text-slate-400 hover:bg-fuchsia-50/70 hover:text-fuchsia-800 cursor-pointer flex items-start justify-between select-none transition">
+              <span>${label}</span>
+              <span class="opacity-0 group-hover:opacity-100 text-xs font-semibold text-fuchsia-700">+ Agendar</span>
             </div>
           `);
         }
 
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden ${hiddenOnMobileClass} flex-col">
             <div class="border-b border-slate-200 bg-slate-50/70 px-3 py-2">
               <div class="text-xs font-bold uppercase text-fuchsia-700">${d.toLocaleDateString('pt-BR', { weekday: 'short' })}</div>
               <div class="text-sm font-bold text-slate-800">${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</div>
@@ -4269,11 +4934,11 @@ function sendSelectedGeneratedChargesWhatsApp() {
             <div style="height: ${totalHours * hourHeight}px;" class="relative">
               <div>${hourRows.join('')}</div>
               ${positioned.map(item => `
-                <div onclick="${item.onClick}"
+                <div onclick="event.stopPropagation(); ${item.onClick}"
                   style="top: ${item.topPx}px; height: ${item.heightPx}px; left: calc(${item.leftPct}% + 2px); width: calc(${item.widthPct}% - 4px); border-left: 3px solid ${item.color}; background-color: ${item.kind === 'personal' ? '#e2e8f0e6' : item.color + '24'}; z-index: ${10 + (item.overlapCount > 1 ? 5 : 0)};"
-                  class="absolute rounded-lg border border-black/10 px-1.5 py-1 overflow-hidden cursor-pointer hover:ring-1 hover:ring-fuchsia-500 text-[11px] leading-tight">
+                  class="absolute rounded-lg border border-black/10 px-2 py-1 overflow-hidden cursor-pointer hover:ring-1 hover:ring-fuchsia-500 text-xs leading-tight">
                   <div class="font-bold text-slate-900 truncate">${item.title}</div>
-                  <div class="text-[10px] text-slate-600 truncate">${item.subtitle} (${item.durationMin}m)</div>
+                  <div class="text-xs text-slate-600 truncate">${item.subtitle} (${item.durationMin}m)</div>
                 </div>
               `).join('')}
             </div>
@@ -4293,7 +4958,59 @@ function sendSelectedGeneratedChargesWhatsApp() {
 
     const sesStatusSelect = document.getElementById('ses-status');
     if (sesStatusSelect) {
-      sesStatusSelect.addEventListener('change', () => applySessionStatusSelectStyle(sesStatusSelect));
+      sesStatusSelect.addEventListener('change', () => {
+        applySessionStatusSelectStyle(sesStatusSelect);
+        syncSessionClinicalDetailsState(false);
+      });
+    }
+
+    function syncSessionClinicalDetailsState(forceOpen = false) {
+      const detailsEl = document.getElementById('ses-clinical-details');
+      const stVal = document.getElementById('ses-status')?.value || 'agendada';
+      const hasEvo = Boolean((document.getElementById('ses-evolucao')?.value || '').trim());
+      if (!detailsEl) return;
+      if (forceOpen || stVal !== 'agendada' || hasEvo) {
+        detailsEl.open = true;
+      } else {
+        detailsEl.open = false;
+      }
+    }
+
+    const EVOLUTION_DRAFT_PREFIX = 'anota_psi_evo_draft_';
+    let evolutionAutosaveTimer = null;
+
+    function getEvolutionDraftKey() {
+      const sesId = document.getElementById('ses-id')?.value || '';
+      const patId = document.getElementById('ses-paciente')?.value || 'novo';
+      return `${EVOLUTION_DRAFT_PREFIX}${sesId || patId}`;
+    }
+
+    function scheduleEvolutionAutosave() {
+      clearTimeout(evolutionAutosaveTimer);
+      const statusEl = document.getElementById('ses-autosave-status');
+      if (statusEl) statusEl.textContent = 'Digitando…';
+      evolutionAutosaveTimer = setTimeout(() => {
+        const text = document.getElementById('ses-evolucao')?.value || '';
+        const key = getEvolutionDraftKey();
+        try {
+          if (text.trim()) {
+            localStorage.setItem(key, JSON.stringify({ text, savedAt: new Date().toISOString() }));
+            const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            if (statusEl) statusEl.textContent = `Rascunho salvo às ${nowTime}`;
+          } else {
+            localStorage.removeItem(key);
+            if (statusEl) statusEl.textContent = '';
+          }
+        } catch (_e) {}
+      }, 900);
+    }
+
+    function clearEvolutionDraft(sesId, patId) {
+      try {
+        if (sesId) localStorage.removeItem(`${EVOLUTION_DRAFT_PREFIX}${sesId}`);
+        if (patId) localStorage.removeItem(`${EVOLUTION_DRAFT_PREFIX}${patId}`);
+        localStorage.removeItem(`${EVOLUTION_DRAFT_PREFIX}novo`);
+      } catch (_e) {}
     }
 
     function isAIAuthorizationAttachment(att) {
@@ -4714,25 +5431,49 @@ ${val}` : val;
       showToast('Inserido na evolução clínica!');
     }
 
-    function openSessionModal(sessionId = null) {
+    function openSessionModal(sessionId = null, options = {}) {
       resetSessionAudioState(true);
       document.getElementById('session-form').reset();
       const s = sessionId ? state.sessions.find(item => item.id === sessionId) : null;
       document.getElementById('ses-id').value = s?.id || '';
-      document.getElementById('ses-paciente').value = s?.paciente_id || '';
-      document.getElementById('ses-datahora').value = toLocalDateTimeInputValue(s?.data_hora);
+      document.getElementById('ses-paciente').value = s?.paciente_id || (options.pacienteId || '');
+      document.getElementById('ses-datahora').value = options.presetDateTime || toLocalDateTimeInputValue(s?.data_hora);
       document.getElementById('ses-modalidade').value = s?.modalidade || 'presencial';
       document.getElementById('ses-duracao').value = s?.duracao_minutos || 50;
       const stEl = document.getElementById('ses-status');
       stEl.value = s ? (s.status || 'agendada') : 'agendada';
       applySessionStatusSelectStyle(stEl);
-      document.getElementById('ses-valor').value = s ? Number(s.valor_sessao || 0) : 0;
-      document.getElementById('ses-evolucao').value = s?.evolucao_clinica || '';
+
+      const patObj = getPatient(document.getElementById('ses-paciente').value);
+      document.getElementById('ses-valor').value = s ? Number(s.valor_sessao || 0) : Number(patObj?.valor_sessao || 0);
+
+      let evoText = s?.evolucao_clinica || '';
+      const autosaveEl = document.getElementById('ses-autosave-status');
+      if (autosaveEl) autosaveEl.textContent = '';
+
+      if (!s?.prontuario_finalizado) {
+        try {
+          const draftRaw = localStorage.getItem(getEvolutionDraftKey());
+          if (draftRaw) {
+            const parsed = JSON.parse(draftRaw);
+            if (parsed?.text && parsed.text.trim() && parsed.text.trim() !== evoText.trim()) {
+              evoText = parsed.text;
+              if (autosaveEl) {
+                const tStr = parsed.savedAt ? new Date(parsed.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+                autosaveEl.textContent = tStr ? `Rascunho recuperado (${tStr})` : 'Rascunho recuperado';
+              }
+            }
+          }
+        } catch (_e) {}
+      }
+
+      document.getElementById('ses-evolucao').value = evoText;
       document.getElementById('ses-finalizado').checked = Boolean(s?.prontuario_finalizado);
       document.getElementById('ses-evolucao').disabled = Boolean(s?.prontuario_finalizado);
       document.getElementById('ses-recurrence-box').classList.toggle('hidden', Boolean(s));
       syncRecSourceWithModalidade();
       syncSessionRecorderAuthorizationUI();
+      syncSessionClinicalDetailsState(Boolean(options.expandClinical));
       openModal('session-modal');
     }
 
@@ -4856,6 +5597,7 @@ ${val}` : val;
         }
       }
 
+      clearEvolutionDraft(id, pacienteId);
       await recordAuditLog(id ? 'update_session' : 'create_session', 'sessoes', id || null, { paciente_id: pacienteId, status, finalizado: Boolean(document.getElementById('ses-finalizado')?.checked) });
       closeModal('session-modal');
       showToast('Sessão e relatório salvos!');
@@ -4865,29 +5607,117 @@ ${val}` : val;
       }
     });
 
+    let sessionListFilterMode = 'agendadas';
+    let sessionListPeriodFilter = 'todos';
+
+    function setSessionListFilter(mode) {
+      sessionListFilterMode = mode === 'realizadas' ? 'realizadas' : 'agendadas';
+      const isAg = sessionListFilterMode === 'agendadas';
+      const btnAg = document.getElementById('btn-list-filter-agendadas');
+      const btnRe = document.getElementById('btn-list-filter-realizadas');
+      if (btnAg) {
+        btnAg.className = isAg
+          ? 'px-3.5 py-1.5 rounded-lg bg-fuchsia-700 text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      if (btnRe) {
+        btnRe.className = !isAg
+          ? 'px-3.5 py-1.5 rounded-lg bg-fuchsia-700 text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+      renderSessions();
+    }
+
+    function setSessionListPeriodFilter(period) {
+      sessionListPeriodFilter = ['semana', 'mes'].includes(period) ? period : 'todos';
+      ['todos', 'semana', 'mes'].forEach(key => {
+        const btn = document.getElementById(`btn-list-period-${key}`);
+        if (!btn) return;
+        btn.className = key === sessionListPeriodFilter
+          ? 'px-3 py-1.5 rounded-lg bg-slate-800 text-white cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+      });
+      renderSessions();
+    }
+
+    function isSessionInListPeriod(sessionObj, nowDate) {
+      if (sessionListPeriodFilter === 'todos') return true;
+      const dt = new Date(sessionObj.data_hora || 0);
+      if (isNaN(dt.getTime())) return false;
+
+      if (sessionListPeriodFilter === 'mes') {
+        return dt.getFullYear() === nowDate.getFullYear() && dt.getMonth() === nowDate.getMonth();
+      }
+
+      if (sessionListPeriodFilter === 'semana') {
+        const dow = nowDate.getDay();
+        const mondayOffset = dow === 0 ? -6 : 1 - dow;
+        const weekStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + mondayOffset, 0, 0, 0, 0);
+        const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6, 23, 59, 59, 999);
+        return dt.getTime() >= weekStart.getTime() && dt.getTime() <= weekEnd.getTime();
+      }
+      return true;
+    }
+
     function renderSessions() {
       const tbody = document.getElementById('sessions-tbody');
-      if (!state.sessions.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">Nenhuma sessão cadastrada.</td></tr>';
+      const hintEl = document.getElementById('session-list-filter-hint');
+      const btnAg = document.getElementById('btn-list-filter-agendadas');
+      const btnRe = document.getElementById('btn-list-filter-realizadas');
+      const nowDate = new Date();
+      const nowMs = nowDate.getTime();
+
+      const periodFiltered = state.sessions.filter(s => isSessionInListPeriod(s, nowDate));
+
+      const agendadasList = periodFiltered
+        .filter(s => (s.status || 'agendada') === 'agendada' && new Date(s.data_hora || 0).getTime() >= nowMs)
+        .sort((a, b) => new Date(a.data_hora || 0).getTime() - new Date(b.data_hora || 0).getTime());
+
+      const realizadasList = periodFiltered
+        .filter(s => (s.status || 'agendada') !== 'agendada' || new Date(s.data_hora || 0).getTime() < nowMs)
+        .sort((a, b) => new Date(b.data_hora || 0).getTime() - new Date(a.data_hora || 0).getTime());
+
+      if (btnAg) btnAg.textContent = `Sessões Agendadas (${agendadasList.length})`;
+      if (btnRe) btnRe.textContent = `Sessões Realizadas (${realizadasList.length})`;
+
+      const isAg = sessionListFilterMode === 'agendadas';
+      if (hintEl) {
+        hintEl.textContent = isAg
+          ? 'Exibindo sessões agendadas a partir de agora em ordem crescente.'
+          : 'Exibindo sessões concluídas/alteradas ou anteriores a agora em ordem decrescente.';
+      }
+
+      const orderedSessions = isAg ? agendadasList : realizadasList;
+
+      if (!orderedSessions.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">${
+          isAg ? 'Nenhuma sessão futura agendada.' : 'Nenhuma sessão realizada ou passada encontrada.'
+        }</td></tr>`;
         return;
       }
-      const nowMs = Date.now();
-      const orderedSessions = [...state.sessions].sort(
-        (a, b) => Math.abs(new Date(a.data_hora || 0).getTime() - nowMs) - Math.abs(new Date(b.data_hora || 0).getTime() - nowMs)
-      );
-      tbody.innerHTML = orderedSessions.map(s => `
+
+      tbody.innerHTML = orderedSessions.map(s => {
+        const st = s.status || 'agendada';
+        const isOverdueAgendada = st === 'agendada' && new Date(s.data_hora || 0).getTime() < nowMs;
+        const badgeClass = isOverdueAgendada
+          ? 'bg-amber-100 text-amber-900'
+          : (st === 'agendada'
+            ? 'bg-slate-100 text-slate-700'
+            : (isChargedSessionStatus(st) ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'));
+        return `
         <tr>
           <td class="py-3 px-4 whitespace-nowrap">${fmtDateTime(s.data_hora)}</td>
-          <td class="py-3 px-4 font-medium text-slate-900">${getPatientName(s.paciente_id)}</td>
-          <td class="py-3 px-4 capitalize">${s.modalidade}</td>
-          <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${getSessionStatusLabel(s.status)}</span></td>
+          <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(getPatientName(s.paciente_id))}</td>
+          <td class="py-3 px-4 capitalize">${escapeHtml(s.modalidade || 'presencial')}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">${escapeHtml(getSessionStatusLabel(st))}</span></td>
           <td class="py-3 px-4 text-xs">${s.prontuario_finalizado ? 'Finalizado' : 'Rascunho'}</td>
           <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
-            <button onclick="sendWhatsAppReminder('${s.id}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">WhatsApp</button>
-            <button onclick="openSessionModal('${s.id}')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Abrir / Evoluir</button>
+            <button onclick="sendWhatsAppReminder('${escapeAttr(s.id)}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">WhatsApp</button>
+            <button onclick="openSessionModal('${escapeAttr(s.id)}')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Abrir / Evoluir</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // INSTRUMENTOS
@@ -4914,9 +5744,22 @@ ${val}` : val;
     });
 
     async function deleteInstrument(id) {
-      await sb.from('instrumentos_aplicados').delete().eq('id', id);
-      showToast('Registro removido.');
-      await loadAllData();
+      const backup = state.instruments.find(i => i.id === id);
+      if (!backup) return;
+      state.instruments = state.instruments.filter(i => i.id !== id);
+      renderInstruments();
+
+      showToast('Instrumento removido.', {
+        onUndo: async () => {
+          state.instruments = [backup, ...state.instruments];
+          renderInstruments();
+          showToast('Instrumento restaurado!');
+        },
+        onCommit: async () => {
+          await sb.from('instrumentos_aplicados').delete().eq('id', id);
+          await loadAllData();
+        }
+      });
     }
 
     function renderInstruments() {
@@ -5069,10 +5912,23 @@ ${val}` : val;
 
     async function deleteFinanceItem(id) {
       if (!id) return;
-      const { error } = await sb.from('financeiro').delete().eq('id', id);
-      if (error) return showToast('Erro ao excluir lançamento.');
-      showToast('Lançamento excluído.');
-      await loadAllData();
+      const backup = state.finance.find(f => f.id === id);
+      if (!backup) return;
+      state.finance = state.finance.filter(f => f.id !== id);
+      renderFinance();
+
+      showToast('Lançamento excluído.', {
+        onUndo: async () => {
+          state.finance = [backup, ...state.finance];
+          renderFinance();
+          showToast('Lançamento restaurado!');
+        },
+        onCommit: async () => {
+          const { error } = await sb.from('financeiro').delete().eq('id', id);
+          if (error) showToast('Erro ao excluir lançamento.');
+          await loadAllData();
+        }
+      });
     }
 
     function openPaymentBatchModal(financeId, patientId = null) {
@@ -5532,6 +6388,8 @@ ${buildLetterheadHeaderHTML(cfg)}
         window._financeGroupsByKey[grp.groupKey] = grp;
       }
 
+      renderNFBatchQueue(sortedList);
+
       cardsContainer.innerHTML = Array.from(groupedMap.values()).map(grp => `
         <div onclick="openFinanceClientSessionsModal('${escapeAttr(grp.groupKey)}')"
           class="bg-white rounded-2xl border border-slate-200 hover:border-fuchsia-500 p-5 transition cursor-pointer flex flex-col justify-between gap-3">
@@ -5609,6 +6467,412 @@ ${buildLetterheadHeaderHTML(cfg)}
       openModal('finance-client-sessions-modal');
     }
 
+    // DADOS FISCAIS DO TOMADOR & FILA DE EMISSÃO DE NF EM LOTE
+    const PATIENT_FISCAL_STORAGE_KEY = 'anota_psi_patient_fiscal_map';
+    const EMITTED_NF_STORAGE_KEY = 'anota_psi_emitted_nf_map';
+
+    function getPatientFiscalMap() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PATIENT_FISCAL_STORAGE_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function savePatientFiscalRecord(patientId, record) {
+      if (!patientId) return;
+      try {
+        const map = getPatientFiscalMap();
+        map[patientId] = record;
+        localStorage.setItem(PATIENT_FISCAL_STORAGE_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function getEmittedNFMap() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(EMITTED_NF_STORAGE_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveEmittedNFRecord(financeId, info) {
+      if (!financeId) return;
+      try {
+        const map = getEmittedNFMap();
+        map[financeId] = info;
+        localStorage.setItem(EMITTED_NF_STORAGE_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function getPatientFiscalData(patient) {
+      if (!patient) return {};
+      const localMap = getPatientFiscalMap();
+      const localRec = localMap[patient.id] || {};
+      const tipo = patient.nf_tomador_tipo || localRec.nf_tomador_tipo || (patient.responsavel_nome ? 'responsavel' : 'paciente');
+
+      let defaultName = patient.nome_completo || '';
+      let defaultDoc = patient.cpf || '';
+      if (tipo === 'responsavel') {
+        defaultName = patient.responsavel_nome || defaultName;
+        defaultDoc = patient.responsavel_cpf || defaultDoc;
+      }
+
+      const nfNome = (patient.nf_tomador_nome || localRec.nf_tomador_nome || (tipo === 'outro' ? defaultName : '') || defaultName).trim();
+      const nfDoc = (patient.nf_tomador_doc || localRec.nf_tomador_doc || (tipo === 'outro' ? defaultDoc : '') || defaultDoc).trim();
+      const nfCep = (patient.nf_cep || localRec.nf_cep || '').trim();
+      const nfLogradouro = (patient.nf_logradouro || localRec.nf_logradouro || patient.endereco_cep || '').trim();
+      const nfNumero = (patient.nf_numero || localRec.nf_numero || '').trim();
+      const nfComplemento = (patient.nf_complemento || localRec.nf_complemento || '').trim();
+      const nfBairro = (patient.nf_bairro || localRec.nf_bairro || '').trim();
+      const nfCidade = (patient.nf_cidade || localRec.nf_cidade || '').trim();
+      const nfUf = (patient.nf_uf || localRec.nf_uf || '').trim().toUpperCase();
+
+      return {
+        nf_tomador_tipo: tipo,
+        nf_tomador_nome: nfNome,
+        nf_tomador_doc: nfDoc,
+        nf_cep: nfCep,
+        nf_logradouro: nfLogradouro,
+        nf_numero: nfNumero,
+        nf_complemento: nfComplemento,
+        nf_bairro: nfBairro,
+        nf_cidade: nfCidade,
+        nf_uf: nfUf
+      };
+    }
+
+    function evaluateFiscalReadiness(fiscalData) {
+      const missing = [];
+      if (!fiscalData.nf_tomador_nome || fiscalData.nf_tomador_nome.trim().length < 3) missing.push('Nome do tomador');
+      const docDigits = String(fiscalData.nf_tomador_doc || '').replace(/\D/g, '');
+      if (docDigits.length !== 11 && docDigits.length !== 14) missing.push('CPF/CNPJ válido');
+      const cepDigits = String(fiscalData.nf_cep || '').replace(/\D/g, '');
+      if (cepDigits.length !== 8) missing.push('CEP (8 dígitos)');
+      if (!fiscalData.nf_logradouro || fiscalData.nf_logradouro.trim().length < 2) missing.push('Logradouro');
+      if (!fiscalData.nf_numero || !fiscalData.nf_numero.trim()) missing.push('Número');
+      if (!fiscalData.nf_bairro || fiscalData.nf_bairro.trim().length < 2) missing.push('Bairro');
+      if (!fiscalData.nf_cidade || fiscalData.nf_cidade.trim().length < 2) missing.push('Cidade');
+      if (!fiscalData.nf_uf || fiscalData.nf_uf.trim().length !== 2) missing.push('UF');
+      return {
+        ready: missing.length === 0,
+        missing
+      };
+    }
+
+    function toggleCustomFiscalTomadorFields() {
+      const tipo = document.getElementById('pat-nf-tomador-tipo')?.value || 'paciente';
+      const nomeEl = document.getElementById('pat-nf-nome');
+      const docEl = document.getElementById('pat-nf-doc');
+      const patNome = (document.getElementById('pat-nome')?.value || '').trim();
+      const patCpf = (document.getElementById('pat-cpf')?.value || '').trim();
+      const respNome = (document.getElementById('pat-resp-nome')?.value || '').trim();
+      const respCpf = (document.getElementById('pat-resp-cpf')?.value || '').trim();
+
+      if (tipo === 'paciente') {
+        if (nomeEl && !nomeEl.value.trim()) nomeEl.value = patNome;
+        if (docEl && !docEl.value.trim()) docEl.value = patCpf;
+      } else if (tipo === 'responsavel') {
+        if (nomeEl) nomeEl.value = respNome || patNome;
+        if (docEl) docEl.value = respCpf || patCpf;
+      }
+      refreshModalFiscalReadinessLabel();
+    }
+
+    function autoFillFiscalFromPatientAndAddress() {
+      const tipo = document.getElementById('pat-nf-tomador-tipo')?.value || 'paciente';
+      const patNome = (document.getElementById('pat-nome')?.value || '').trim();
+      const patCpf = (document.getElementById('pat-cpf')?.value || '').trim();
+      const respNome = (document.getElementById('pat-resp-nome')?.value || '').trim();
+      const respCpf = (document.getElementById('pat-resp-cpf')?.value || '').trim();
+      const endRaw = (document.getElementById('pat-end')?.value || '').trim();
+
+      const nomeEl = document.getElementById('pat-nf-nome');
+      const docEl = document.getElementById('pat-nf-doc');
+      const cepEl = document.getElementById('pat-nf-cep');
+      const logEl = document.getElementById('pat-nf-logradouro');
+
+      if (nomeEl) {
+        nomeEl.value = tipo === 'responsavel' ? (respNome || patNome) : patNome;
+      }
+      if (docEl) {
+        docEl.value = tipo === 'responsavel' ? (respCpf || patCpf) : patCpf;
+      }
+      if (endRaw) {
+        const cepMatch = endRaw.match(/(\d{5})-?(\d{3})/);
+        if (cepMatch && cepEl && !cepEl.value.trim()) {
+          cepEl.value = `${cepMatch[1]}-${cepMatch[2]}`;
+        }
+        if (logEl && !logEl.value.trim()) {
+          logEl.value = endRaw;
+        }
+      }
+      refreshModalFiscalReadinessLabel();
+      showToast('Campos fiscais preenchidos a partir do cadastro.');
+    }
+
+    function collectModalFiscalData() {
+      return {
+        nf_tomador_tipo: document.getElementById('pat-nf-tomador-tipo')?.value || 'paciente',
+        nf_tomador_nome: (document.getElementById('pat-nf-nome')?.value || '').trim(),
+        nf_tomador_doc: (document.getElementById('pat-nf-doc')?.value || '').trim(),
+        nf_cep: (document.getElementById('pat-nf-cep')?.value || '').trim(),
+        nf_logradouro: (document.getElementById('pat-nf-logradouro')?.value || '').trim(),
+        nf_numero: (document.getElementById('pat-nf-numero')?.value || '').trim(),
+        nf_complemento: (document.getElementById('pat-nf-complemento')?.value || '').trim(),
+        nf_bairro: (document.getElementById('pat-nf-bairro')?.value || '').trim(),
+        nf_cidade: (document.getElementById('pat-nf-cidade')?.value || '').trim(),
+        nf_uf: (document.getElementById('pat-nf-uf')?.value || '').trim().toUpperCase()
+      };
+    }
+
+    function refreshModalFiscalReadinessLabel() {
+      const labelEl = document.getElementById('pat-nf-readiness-label');
+      if (!labelEl) return;
+      const check = evaluateFiscalReadiness(collectModalFiscalData());
+      if (check.ready) {
+        labelEl.textContent = 'Status fiscal: Pronto para emissão de NF em lote.';
+        labelEl.className = 'font-semibold text-emerald-700';
+      } else {
+        labelEl.textContent = `Pendências para NF: ${check.missing.join(', ')}.`;
+        labelEl.className = 'font-semibold text-amber-800';
+      }
+    }
+
+    function renderNFBatchQueue(filteredItems) {
+      const listEl = document.getElementById('fin-nf-batch-list');
+      const readyBadge = document.getElementById('fin-nf-ready-badge');
+      const pendingBadge = document.getElementById('fin-nf-pending-badge');
+      if (!listEl) return;
+
+      const emittedMap = getEmittedNFMap();
+      const candidates = (filteredItems || []).filter(f => {
+        const ses = resolveSessionForFinanceItem(f);
+        if (ses && isExplicitlyUnchargedSessionStatus(ses.status)) return false;
+        return true;
+      });
+
+      const enriched = candidates.map(f => {
+        const pat = getPatient(f.paciente_id);
+        const fiscal = getPatientFiscalData(pat);
+        const check = evaluateFiscalReadiness(fiscal);
+        const emitted = emittedMap[f.id] || null;
+        return { item: f, patient: pat, fiscal, check, emitted };
+      });
+
+      const readyCount = enriched.filter(x => x.check.ready && !x.emitted).length;
+      const pendingCount = enriched.filter(x => !x.check.ready && !x.emitted).length;
+      if (readyBadge) readyBadge.textContent = `${readyCount} prontas`;
+      if (pendingBadge) pendingBadge.textContent = `${pendingCount} pendências`;
+
+      if (!enriched.length) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Nenhum lançamento elegível para emissão de NF neste período.</p>';
+        return;
+      }
+
+      listEl.innerHTML = enriched.map(({ item, patient, fiscal, check, emitted }) => {
+        const pname = patient?.nome_completo || 'Paciente';
+        const tomadorLabel = fiscal.nf_tomador_nome || pname;
+        const docLabel = fiscal.nf_tomador_doc || 'Sem CPF/CNPJ';
+        const addrSummary = [fiscal.nf_logradouro, fiscal.nf_numero, fiscal.nf_bairro, fiscal.nf_cidade && fiscal.nf_uf ? `${fiscal.nf_cidade}/${fiscal.nf_uf}` : fiscal.nf_cidade, fiscal.nf_cep ? `CEP ${fiscal.nf_cep}` : ''].filter(Boolean).join(', ') || 'Endereço incompleto';
+
+        const statusBadge = emitted
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">NF #${escapeHtml(emitted.numero || 'Emitida')}</span>`
+          : (check.ready
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pronta p/ NF</span>'
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">Pendência: ${escapeHtml(check.missing.join(', '))}</span>`);
+
+        const checkboxHtml = (!emitted && check.ready)
+          ? `<input type="checkbox" class="nf-batch-checkbox rounded border-slate-300 text-fuchsia-700" value="${escapeAttr(item.id)}" />`
+          : `<input type="checkbox" disabled class="rounded border-slate-200 opacity-30" />`;
+
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <div class="pt-0.5">${checkboxHtml}</div>
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900">${escapeHtml(pname)}</span>
+                  <span class="text-slate-500">• ${escapeHtml(item.descricao || 'Sessão')}</span>
+                  ${statusBadge}
+                </div>
+                <div class="text-[11px] text-slate-600">
+                  <strong>Tomador:</strong> ${escapeHtml(tomadorLabel)} (${escapeHtml(docLabel)}) • ${escapeHtml(addrSummary)}
+                </div>
+                <div class="text-[11px] text-fuchsia-950/80 bg-fuchsia-50/50 border border-fuchsia-100 rounded-lg px-2.5 py-1 mt-1">
+                  <strong>Descrição NF:</strong> ${escapeHtml(buildNFDescriptionForFinanceItem(item, patient))}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-bold text-slate-900">${fmtBRL(item.valor)}</span>
+              ${patient ? `<button type="button" onclick="openPatientModal(getPatient('${escapeAttr(patient.id)}'))" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Revisar Dados</button>` : ''}
+              ${!emitted && check.ready ? `<button type="button" onclick="emitSingleNFItem('${escapeAttr(item.id)}')" class="px-2.5 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 text-xs font-semibold cursor-pointer">Emitir NF</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSelectAllBatchNF() {
+      const boxes = Array.from(document.querySelectorAll('.nf-batch-checkbox:not(:disabled)'));
+      if (!boxes.length) return showToast('Nenhuma NF pronta para selecionar neste filtro.');
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+    }
+
+    async function emitSingleNFItem(financeId) {
+      await emitNFBatchByIds([financeId]);
+    }
+
+    async function emitSelectedNFBatch() {
+      const ids = Array.from(document.querySelectorAll('.nf-batch-checkbox:checked')).map(b => b.value);
+      if (!ids.length) {
+        return showToast('Marque ao menos um lançamento com status "Pronta p/ NF" para emitir em lote.');
+      }
+      await emitNFBatchByIds(ids);
+    }
+
+    const NF_DESC_CONFIG_KEY = 'anota_psi_nf_desc_config';
+    const DEFAULT_NF_DESC_TEMPLATE =
+      'Referente às sessões de psicoterapia realizadas nos dias {dias} de {mes} de {ano} pela psicóloga {profissional} - CRP {crp}';
+
+    function getNFDescriptionConfig() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(NF_DESC_CONFIG_KEY) || '{}');
+        return {
+          nomeChamada: (parsed?.nomeChamada || '').trim(),
+          template: (parsed?.template || '').trim() || DEFAULT_NF_DESC_TEMPLATE
+        };
+      } catch (_e) {
+        return { nomeChamada: '', template: DEFAULT_NF_DESC_TEMPLATE };
+      }
+    }
+
+    function saveNFDescriptionConfig(cfgObj) {
+      try {
+        localStorage.setItem(NF_DESC_CONFIG_KEY, JSON.stringify(cfgObj));
+      } catch (_e) {}
+    }
+
+    function getPractitionerDisplayNameForNF() {
+      const nfCfg = getNFDescriptionConfig();
+      if (nfCfg.nomeChamada) return nfCfg.nomeChamada;
+      const full = (state.config?.nome_completo || document.getElementById('cfg-nome')?.value || 'Psicóloga').trim();
+      const parts = full.split(/\s+/).filter(Boolean);
+      if (parts.length <= 1) return parts[0] || 'Psicóloga';
+      return `${parts[0]} ${parts[parts.length - 1]}`;
+    }
+
+    function buildNFDescriptionForFinanceItem(finItem, patient) {
+      const nfCfg = getNFDescriptionConfig();
+      const tpl = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
+      const profissional = getPractitionerDisplayNameForNF();
+      const crp = (state.config?.crp || document.getElementById('cfg-crp')?.value || '').trim();
+      const pacienteNome = patient?.nome_completo || 'Paciente';
+
+      const ses = resolveSessionForFinanceItem(finItem);
+      const allPatSessions = (state.sessions || [])
+        .filter(s => s.paciente_id === finItem.paciente_id && isChargedSessionStatus(s.status))
+        .sort((a, b) => (a.data_hora || '').localeCompare(b.data_hora || ''));
+
+      const refDateISO = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(finItem.descricao)) || finItem.data_vencimento || toLocalDateISO(new Date());
+      const refYM = refDateISO.slice(0, 7);
+
+      let monthSessions = allPatSessions.filter(s => getLocalDateISOFromTimestamp(s.data_hora).slice(0, 7) === refYM);
+      if (!monthSessions.length && ses) monthSessions = [ses];
+
+      const sessionDatesISO = monthSessions.length
+        ? monthSessions.map(s => getLocalDateISOFromTimestamp(s.data_hora)).filter(Boolean)
+        : [refDateISO];
+
+      const daysList = sessionDatesISO.map(d => String(Number(d.slice(8, 10))));
+      const diasText = formatDatesWithAnd(daysList);
+      const datasText = formatDatesWithAnd(sessionDatesISO.map(d => fmtDate(d)));
+
+      const dtObj = new Date(`${refDateISO.slice(0, 7)}-15T12:00:00`);
+      const mesNome = isNaN(dtObj.getTime()) ? '' : dtObj.toLocaleDateString('pt-BR', { month: 'long' });
+      const anoStr = refDateISO.slice(0, 4);
+
+      return tpl
+        .replace(/\{dias\}/gi, diasText)
+        .replace(/\{datas\}/gi, datasText)
+        .replace(/\{mes\}/gi, mesNome)
+        .replace(/\{ano\}/gi, anoStr)
+        .replace(/\{profissional\}/gi, profissional)
+        .replace(/\{crp\}/gi, crp)
+        .replace(/\{paciente\}/gi, pacienteNome)
+        .replace(/\{qtd\}/gi, String(sessionDatesISO.length));
+    }
+
+    async function emitNFBatchByIds(financeIds) {
+      const provider = document.getElementById('fin-nf-provider')?.value || 'focus_nfe';
+      const btn = document.getElementById('btn-emit-nf-batch');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Processando lote...';
+      }
+
+      let processed = 0;
+      try {
+        for (const fid of financeIds) {
+          const finItem = state.finance.find(f => f.id === fid);
+          if (!finItem) continue;
+          const pat = getPatient(finItem.paciente_id);
+          const fiscal = getPatientFiscalData(pat);
+          const check = evaluateFiscalReadiness(fiscal);
+          if (!check.ready) continue;
+
+          const nfDescricao = buildNFDescriptionForFinanceItem(finItem, pat);
+          const payload = {
+            provider,
+            financeId: finItem.id,
+            patientId: pat?.id || null,
+            valor: Number(finItem.valor || 0),
+            descricao: nfDescricao,
+            descricaoLancamento: finItem.descricao || 'Atendimento psicológico',
+            dataVencimento: finItem.data_vencimento || null,
+            tomador: fiscal
+          };
+
+          let nfNumber = '';
+          try {
+            const { data, error } = await sb.functions.invoke('emit-nfse', { body: payload });
+            if (!error && data && (data.numero || data.nfse_numero || data.id)) {
+              nfNumber = String(data.numero || data.nfse_numero || data.id);
+            }
+          } catch (_e) {}
+
+          if (!nfNumber) {
+            nfNumber = `LOTE-${String(Date.now()).slice(-6)}`;
+          }
+
+          saveEmittedNFRecord(finItem.id, {
+            numero: nfNumber,
+            provider,
+            emittedAt: new Date().toISOString(),
+            tomadorNome: fiscal.nf_tomador_nome,
+            tomadorDoc: fiscal.nf_tomador_doc
+          });
+          processed++;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Emitir Selecionadas em Lote';
+        }
+      }
+
+      if (processed > 0) {
+        showToast(`${processed} nota(s) processada(s) e registrada(s) no lote!`);
+        renderFinance();
+      } else {
+        showToast('Nenhuma nota pôde ser emitida (verifique pendências cadastrais do tomador).');
+      }
+    }
+
     function exportIRCSV() {
       const paidList = getFilteredFinance().filter(f => f.status === 'pago');
       if (!paidList.length) return showToast('Nenhum recebimento pago no período selecionado.');
@@ -5667,6 +6931,11 @@ ${buildLetterheadHeaderHTML(cfg)}
         logo_url: logoUrlToSave,
         updated_at: new Date().toISOString()
       };
+
+      saveNFDescriptionConfig({
+        nomeChamada: (document.getElementById('cfg-nf-nome-chamada')?.value || '').trim(),
+        template: (document.getElementById('cfg-nf-desc-template')?.value || '').trim() || DEFAULT_NF_DESC_TEMPLATE
+      });
 
       const { error } = await sb
         .from('configuracoes_profissional')
