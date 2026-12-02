@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -143,6 +143,10 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Motivo da procura / Queixa principal</label>
           <textarea id="pub-demanda" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
         </div>
+        <label class="flex items-start gap-2.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+          <input id="pub-lgpd-accept" type="checkbox" required class="mt-0.5 rounded border-slate-300 text-fuchsia-700" />
+          <span>Declaro estar ciente e de acordo com o tratamento dos meus dados pessoais e sensíveis para fins de cadastro e atendimento psicológico, nos termos da LGPD e do sigilo profissional.</span>
+        </label>
         <p id="pub-feedback" class="text-xs font-medium hidden"></p>
         <button type="submit" class="w-full py-3 px-4 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-semibold text-sm transition cursor-pointer">
           Enviar Cadastro
@@ -2007,6 +2011,20 @@
       return `${y}-${m}-${day}`;
     }
 
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/`/g, '&#96;');
+    }
+
     const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const fmtDate = (d) => d ? new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('pt-BR') : '—';
     const fmtDateTime = (dt) => dt ? new Date(dt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
@@ -2105,6 +2123,13 @@
     });
 
     async function logout() {
+      try {
+        localStorage.removeItem(ANAMNESE_STORAGE_KEY);
+        localStorage.removeItem(SENT_CHARGES_STORAGE_KEY);
+        localStorage.removeItem(PERSONAL_EVENTS_KEY);
+        localStorage.removeItem(LOGO_STORAGE_KEY);
+        localStorage.removeItem(LAST_PATIENT_KEY);
+      } catch (_e) {}
       await sb.auth.signOut();
     }
 
@@ -2368,13 +2393,13 @@
         : sessoesHoje.map(s => `
           <div class="py-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="font-bold text-fuchsia-800 mr-2">${fmtTime(s.data_hora)}</span>
-              <span class="font-semibold text-slate-900">${getPatientName(s.paciente_id)}</span>
-              <span class="text-xs text-slate-500 ml-2 capitalize">(${s.modalidade} • ${getSessionStatusLabel(s.status)})</span>
+              <span class="font-bold text-fuchsia-800 mr-2">${escapeHtml(fmtTime(s.data_hora))}</span>
+              <span class="font-semibold text-slate-900">${escapeHtml(getPatientName(s.paciente_id))}</span>
+              <span class="text-xs text-slate-500 ml-2 capitalize">(${escapeHtml(s.modalidade)} • ${escapeHtml(getSessionStatusLabel(s.status))})</span>
             </div>
             <div class="flex items-center gap-3">
-              <button onclick="sendWhatsAppReminder('${s.id}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">WhatsApp</button>
-              <button onclick="openSessionModal('${s.id}')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Abrir</button>
+              <button onclick="sendWhatsAppReminder('${escapeAttr(s.id)}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">WhatsApp</button>
+              <button onclick="openSessionModal('${escapeAttr(s.id)}')" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">Abrir</button>
             </div>
           </div>
         `).join('');
@@ -2767,19 +2792,19 @@
       }
 
       grid.innerHTML = filtered.map(p => `
-        <div onclick="openPatientDetail('${p.id}')" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-fuchsia-500 transition cursor-pointer space-y-2">
+        <div onclick="openPatientDetail('${escapeAttr(p.id)}')" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-fuchsia-500 transition cursor-pointer space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${p.cor_agenda || '#a21caf'}"></span>
-              <h3 class="font-bold text-slate-900 truncate">${p.nome_completo}</h3>
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeAttr(p.cor_agenda || '#a21caf')}"></span>
+              <h3 class="font-bold text-slate-900 truncate">${escapeHtml(p.nome_completo)}</h3>
             </div>
-            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${p.status === 'ativo' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${p.status === 'lista_de_espera' ? 'lista de espera' : p.status}</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${p.status === 'ativo' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(p.status === 'lista_de_espera' ? 'lista de espera' : p.status)}</span>
           </div>
           <p class="text-xs text-slate-500">
-            ${p.telefone || 'Sem telefone'} • ${fmtBRL(p.valor_sessao)}
-            ${p.modelo_cobranca === 'pacote_mensal' ? ` (Pacote: ${p.sessoes_pacote_usadas || 0}/${p.sessoes_pacote_total || 0})` : '/sessão'}
+            ${escapeHtml(p.telefone || 'Sem telefone')} • ${escapeHtml(fmtBRL(p.valor_sessao))}
+            ${p.modelo_cobranca === 'pacote_mensal' ? ` (Pacote: ${Number(p.sessoes_pacote_usadas || 0)}/${Number(p.sessoes_pacote_total || 0)})` : '/sessão'}
           </p>
-          ${p.tags ? `<p class="text-[11px] text-fuchsia-700 font-medium truncate">${p.tags}</p>` : ''}
+          ${p.tags ? `<p class="text-[11px] text-fuchsia-700 font-medium truncate">${escapeHtml(p.tags)}</p>` : ''}
         </div>
       `).join('');
     }
@@ -2876,12 +2901,12 @@
         .sort((a, b) => new Date(b.data_hora || 0).getTime() - new Date(a.data_hora || 0).getTime());
 
       const renderSessionCard = (s) => `
-        <div onclick="openSessionModal('${s.id}')" class="p-3 rounded-xl border border-slate-200 hover:border-fuchsia-500 bg-slate-50 hover:bg-fuchsia-50/30 transition cursor-pointer">
+        <div onclick="openSessionModal('${escapeAttr(s.id)}')" class="p-3 rounded-xl border border-slate-200 hover:border-fuchsia-500 bg-slate-50 hover:bg-fuchsia-50/30 transition cursor-pointer">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <strong class="text-slate-900">${fmtDateTime(s.data_hora)}</strong>
-            <span class="text-xs px-2 py-0.5 rounded-full font-semibold bg-white border border-slate-200 text-slate-700 capitalize">${getSessionStatusLabel(s.status)}</span>
+            <strong class="text-slate-900">${escapeHtml(fmtDateTime(s.data_hora))}</strong>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold bg-white border border-slate-200 text-slate-700 capitalize">${escapeHtml(getSessionStatusLabel(s.status))}</span>
           </div>
-          <p class="text-slate-600 mt-1 whitespace-pre-line">${s.evolucao_clinica || 'Clique para definir o status e registrar o relatório/anotações.'}</p>
+          <p class="text-slate-600 mt-1 whitespace-pre-line">${escapeHtml(s.evolucao_clinica || 'Clique para definir o status e registrar o relatório/anotações.')}</p>
         </div>
       `;
 
