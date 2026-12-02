@@ -197,10 +197,32 @@
             <span>Declaro que li e aceito os Termos de Uso, a Política de Privacidade e as diretrizes da LGPD e do CFP para operação como controlador(a) dos dados clínicos.</span>
           </label>
         </div>
+        <div id="forgot-password-link-row" class="flex justify-end">
+          <button type="button" onclick="openPasswordResetRequest()" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
+            Esqueci minha senha
+          </button>
+        </div>
         <p id="login-error" class="text-xs text-red-600 font-medium hidden"></p>
         <p id="login-info" class="text-xs text-emerald-700 font-medium hidden"></p>
         <button id="auth-submit-btn" type="submit" class="w-full py-3 px-4 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-semibold text-sm transition cursor-pointer">
           Entrar
+        </button>
+      </form>
+
+      <!-- DEFINIR NOVA SENHA APÓS CLIQUE NO LINK DE RECUPERAÇÃO -->
+      <form id="new-password-form" class="hidden space-y-4 mt-4 pt-4 border-t border-slate-100">
+        <div>
+          <p class="text-sm font-bold text-slate-900">Definir Nova Senha</p>
+          <p class="text-xs text-slate-500 mt-0.5">Digite sua nova senha de acesso ao consultório.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Nova Senha</label>
+          <input id="reset-new-password" type="password" minlength="6" required placeholder="Mínimo 6 caracteres"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-fuchsia-600 text-sm" />
+        </div>
+        <p id="reset-password-msg" class="text-xs font-medium hidden"></p>
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-semibold text-sm transition cursor-pointer">
+          Salvar Nova Senha
         </button>
       </form>
     </div>
@@ -230,7 +252,7 @@
           <button onclick="switchTab('pacientes')" data-tab="pacientes" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Pacientes</button>
           <button onclick="switchTab('anamnese')" data-tab="anamnese" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Anamnese</button>
           <button onclick="switchTab('instrumentos')" data-tab="instrumentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Instrumentos</button>
-          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Documentos CFP</button>
+          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Documentos & Auditoria</button>
           <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Financeiro</button>
           <button onclick="switchTab('config')" data-tab="config" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Configurações</button>
         </nav>
@@ -303,23 +325,18 @@
           <div id="dash-overdue-scheduled-list" class="divide-y divide-amber-200/70 text-sm text-slate-800"></div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- COBRANÇAS GERADAS (5 DIAS ANTES DO VENCIMENTO) -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Cobranças Geradas</h2>
-                <p class="text-xs text-slate-500">Fechamento automático até o último dia do mês anterior (exibido a partir de 5 dias antes do vencimento).</p>
-              </div>
-              <button type="button" onclick="sendSelectedGeneratedChargesWhatsApp()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                Enviar Selecionados (WhatsApp)
-              </button>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- COBRANÇAS GERADAS (MAIS LARGO, SEM AÇÕES EM BLOCO NO TOPO) -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Cobranças Geradas</h2>
+              <p class="text-xs text-slate-500">Fechamento automático até o último dia do mês anterior (exibido a partir de 5 dias antes do vencimento).</p>
             </div>
             <div id="dash-generated-charges" class="divide-y divide-slate-100 text-xs text-slate-700">Nenhuma cobrança gerada para o período.</div>
           </div>
 
-          <!-- LISTA DE ESPERA -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <!-- LISTA DE ESPERA (MAIS ESTREITO) -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Lista de Espera</h2>
               <p class="text-xs text-slate-500">Pacientes em lista de espera ordenados pela data de cadastro (mais antigo primeiro).</p>
@@ -599,6 +616,23 @@
             Gerar Documento / Salvar PDF
           </button>
         </form>
+
+        <!-- PAINEL DE TRILHA DE AUDITORIA (NO RODAPÉ DA ABA DOCUMENTOS & AUDITORIA) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Trilha de Auditoria</h2>
+              <p class="text-xs text-slate-500">Registro cronológico de ações de integridade, sessões, pré-cadastros e emissões de documentos.</p>
+            </div>
+            <button type="button" onclick="loadAuditLogs()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+              ↻ Atualizar
+            </button>
+          </div>
+
+          <div id="audit-logs-list" class="divide-y divide-slate-100 text-xs text-slate-700">
+            <p class="py-3 text-slate-400">Nenhum evento de auditoria carregado ainda.</p>
+          </div>
+        </div>
       </section>
 
       <!-- ABA: ANAMNESE -->
@@ -2163,6 +2197,86 @@
       document.addEventListener(evt, resetInactivityTimer, { passive: true })
     );
 
+    // TRILHA DE AUDITORIA (REGISTRO DE INTEGRIDADE E HISTÓRICO)
+    async function recordAuditLog(action, entityType, entityId, details = {}) {
+      if (!currentUser?.id) return;
+      try {
+        await sb.from('audit_logs').insert({
+          user_id: currentUser.id,
+          action,
+          entity_type: entityType,
+          entity_id: entityId || null,
+          details
+        });
+      } catch (_e) {}
+    }
+
+    const AUDIT_ACTION_LABELS = {
+      create_session: 'Criação de sessão',
+      update_session: 'Atualização de sessão',
+      approve_pre_registration: 'Aprovação de pré-cadastro',
+      reject_pre_registration: 'Descarte de pré-cadastro',
+      generate_cfp_document: 'Emissão de documento CFP'
+    };
+
+    async function loadAuditLogs() {
+      const listEl = document.getElementById('audit-logs-list');
+      if (!listEl) return;
+      if (!currentUser?.id) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Faça login para visualizar os registros de auditoria.</p>';
+        return;
+      }
+
+      try {
+        const { data, error } = await sb
+          .from('audit_logs')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+
+        if (error) {
+          listEl.innerHTML = '<p class="py-3 text-slate-400">Tabela de auditoria ainda não habilitada no banco ou sem registros recentes.</p>';
+          return;
+        }
+        renderAuditLogs(data || []);
+      } catch (_e) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Não foi possível carregar os registros de auditoria agora.</p>';
+      }
+    }
+
+    function renderAuditLogs(logs) {
+      const listEl = document.getElementById('audit-logs-list');
+      if (!listEl) return;
+      if (!Array.isArray(logs) || !logs.length) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Nenhum evento registrado até o momento.</p>';
+        return;
+      }
+
+      listEl.innerHTML = logs.map(item => {
+        const label = AUDIT_ACTION_LABELS[item.action] || item.action || 'Evento';
+        const dtStr = item.created_at ? fmtDateTime(item.created_at) : '—';
+        const d = item.details && typeof item.details === 'object' ? item.details : {};
+        const extraParts = [];
+        if (d.nome_completo) extraParts.push(`Paciente: ${d.nome_completo}`);
+        if (d.paciente_id && getPatientName(d.paciente_id) !== 'Paciente') extraParts.push(`Paciente: ${getPatientName(d.paciente_id)}`);
+        if (d.status) extraParts.push(`Status: ${getSessionStatusLabel(d.status)}`);
+        if (d.finalizado) extraParts.push('Prontuário finalizado');
+        if (d.tipo) extraParts.push(`Modelo: ${d.tipo}`);
+
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-slate-900">${escapeHtml(label)}</span>
+              <span class="text-slate-500 ml-1.5">(${escapeHtml(item.entity_type || 'registro')})</span>
+              ${extraParts.length ? `<div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(extraParts.join(' • '))}</div>` : ''}
+            </div>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(dtStr)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
     // AUTENTICAÇÃO (LOGIN + SIGNUP)
     let currentAuthMode = 'login';
 
@@ -2177,6 +2291,8 @@
         : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
       document.getElementById('signup-name-wrapper').classList.toggle('hidden', !isSignup);
       document.getElementById('signup-terms-wrapper').classList.toggle('hidden', !isSignup);
+      const forgotRow = document.getElementById('forgot-password-link-row');
+      if (forgotRow) forgotRow.classList.toggle('hidden', isSignup);
       document.getElementById('signup-terms-accept').required = isSignup;
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'Criar conta' : 'Entrar';
       document.getElementById('login-error').classList.add('hidden');
@@ -2235,6 +2351,7 @@
       try {
         localStorage.removeItem(ANAMNESE_STORAGE_KEY);
         localStorage.removeItem(SENT_CHARGES_STORAGE_KEY);
+        localStorage.removeItem(DISMISSED_CHARGES_STORAGE_KEY);
         localStorage.removeItem(PERSONAL_EVENTS_KEY);
         localStorage.removeItem(LOGO_STORAGE_KEY);
         localStorage.removeItem(LAST_PATIENT_KEY);
@@ -2242,7 +2359,105 @@
       await sb.auth.signOut();
     }
 
-    sb.auth.onAuthStateChange(async (_event, session) => {
+    async function openPasswordResetRequest() {
+      const errEl = document.getElementById('login-error');
+      const infoEl = document.getElementById('login-info');
+      errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+
+      const email = document.getElementById('login-email')?.value?.trim() || '';
+      if (!email) {
+        errEl.textContent = 'Digite o e-mail da conta acima e clique novamente em "Esqueci minha senha".';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const redirectTo = window.location.href.split('?')[0].split('#')[0];
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) {
+        errEl.textContent = error.message || 'Não foi possível enviar o e-mail de recuperação.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      infoEl.textContent = `Enviamos um link de recuperação para ${email}. Abra o link recebido para definir a nova senha.`;
+      infoEl.classList.remove('hidden');
+    }
+
+    document.getElementById('new-password-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('reset-password-msg');
+      msgEl.classList.remove('hidden', 'text-red-600', 'text-emerald-700');
+
+      const newPassword = document.getElementById('reset-new-password')?.value || '';
+      if (newPassword.length < 6) {
+        msgEl.textContent = 'A nova senha deve ter pelo menos 6 caracteres.';
+        msgEl.classList.add('text-red-600');
+        return;
+      }
+
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) {
+        msgEl.textContent = error.message || 'Não foi possível atualizar a senha.';
+        msgEl.classList.add('text-red-600');
+        return;
+      }
+
+      msgEl.textContent = 'Senha atualizada com sucesso! Entrando no sistema...';
+      msgEl.classList.add('text-emerald-700');
+      document.getElementById('new-password-form').classList.add('hidden');
+      document.getElementById('login-form').classList.remove('hidden');
+      const authTabs = document.querySelector('#login-screen .grid.grid-cols-2');
+      if (authTabs) authTabs.classList.remove('hidden');
+      if (currentUser) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        await loadAllData();
+      }
+    });
+
+    function showNewPasswordRecoveryUI(session) {
+      if (session?.user) currentUser = session.user;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      const authTabs = document.querySelector('#login-screen .grid.grid-cols-2');
+      if (authTabs) authTabs.classList.add('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      const newPwForm = document.getElementById('new-password-form');
+      if (newPwForm) newPwForm.classList.remove('hidden');
+    }
+
+    function checkRecoveryUrlParamsOnLoad() {
+      const hashStr = window.location.hash || '';
+      const searchStr = window.location.search || '';
+      const combined = `${hashStr}&${searchStr}`;
+      const params = new URLSearchParams(combined.replace(/^[?#]/, ''));
+      const typeParam = params.get('type');
+      const errDesc = params.get('error_description');
+      const errCode = params.get('error_code');
+
+      if (typeParam === 'recovery') {
+        showNewPasswordRecoveryUI(null);
+      } else if (errCode || errDesc) {
+        const errEl = document.getElementById('login-error');
+        if (errEl) {
+          errEl.textContent = errCode === 'otp_expired'
+            ? 'O link de recuperação expirou ou já foi utilizado. Solicite um novo link clicando em "Esqueci minha senha".'
+            : decodeURIComponent(errDesc || 'Não foi possível validar o link de recuperação.');
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', checkRecoveryUrlParamsOnLoad);
+
+    sb.auth.onAuthStateChange(async (event, session) => {
+      const hashHasRecovery = (window.location.hash || '').includes('type=recovery') || (window.location.search || '').includes('type=recovery');
+      if (event === 'PASSWORD_RECOVERY' || (hashHasRecovery && session?.user)) {
+        showNewPasswordRecoveryUI(session);
+        return;
+      }
       if (isPublicRegistrationMode()) {
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.add('hidden');
@@ -2408,6 +2623,7 @@
       if (insErr) return showToast('Erro ao aprovar pré-cadastro.');
 
       await sb.from('pre_cadastros').update({ status_aprovacao: 'aprovado' }).eq('id', preId);
+      await recordAuditLog('approve_pre_registration', 'pre_cadastros', preId, { nome_completo: item.nome_completo });
       showToast('Pré-cadastro aprovado e paciente adicionado!');
       await loadAllData();
     }
@@ -2415,6 +2631,7 @@
     async function rejectPreRegistration(preId) {
       if (!preId) return;
       await sb.from('pre_cadastros').update({ status_aprovacao: 'descartado' }).eq('id', preId);
+      await recordAuditLog('reject_pre_registration', 'pre_cadastros', preId);
       showToast('Pré-cadastro descartado.');
       await loadPreRegistrations();
     }
@@ -2573,6 +2790,9 @@
         btn.classList.toggle('font-semibold', active);
       });
       try { localStorage.setItem(LAST_TAB_KEY, targetTab); } catch (_e) {}
+      if (targetTab === 'documentos') {
+        loadAuditLogs();
+      }
     }
 
     function getPatient(id) { return state.patients.find(p => p.id === id); }
@@ -2724,7 +2944,7 @@
       for (const dueObj of candidates) {
         const dueStart = new Date(dueObj.getFullYear(), dueObj.getMonth(), dueObj.getDate()).getTime();
         const diffDays = Math.ceil((dueStart - startOfToday) / (1000 * 60 * 60 * 24));
-        if (diffDays <= 5 && diffDays >= -15) {
+        if (diffDays <= 5) {
           const dd = String(dueObj.getDate()).padStart(2, '0');
           const mm = String(dueObj.getMonth() + 1).padStart(2, '0');
           return { isWithin5Days: true, ddmm: `${dd}/${mm}`, dueDateObj: dueObj };
@@ -2773,10 +2993,153 @@
         .sort((a, b) => (a.data_hora || '').localeCompare(b.data_hora || ''));
     }
 
+    const DISMISSED_CHARGES_STORAGE_KEY = 'anota_psi_dismissed_charges';
+
+    function getDismissedChargesMap() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(DISMISSED_CHARGES_STORAGE_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function markChargesAsDismissed(chargeKeys) {
+      if (!Array.isArray(chargeKeys) || !chargeKeys.length) return;
+      try {
+        const map = getDismissedChargesMap();
+        const nowISO = new Date().toISOString();
+        for (const k of chargeKeys) {
+          if (k) map[k] = { dismissedAt: nowISO };
+        }
+        localStorage.setItem(DISMISSED_CHARGES_STORAGE_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function toggleSelectAllGeneratedCharges(checked) {
+      document.querySelectorAll('.gen-charge-checkbox').forEach(box => {
+        box.checked = Boolean(checked);
+      });
+    }
+
+    function syncSelectAllGeneratedChargesState() {
+      const selAll = document.getElementById('gen-charges-select-all');
+      if (!selAll) return;
+      const boxes = Array.from(document.querySelectorAll('.gen-charge-checkbox'));
+      selAll.checked = boxes.length > 0 && boxes.every(b => b.checked);
+    }
+
+        let pendingDismissChargeKey = null;
+
+    function dismissSingleGeneratedCharge(chargeKey) {
+      const item = window._generatedChargesByKey?.[chargeKey];
+      if (!chargeKey || !item) return;
+      pendingDismissChargeKey = chargeKey;
+
+      let modalEl = document.getElementById('dismiss-charge-modal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.id = 'dismiss-charge-modal';
+        modalEl.className = 'no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4';
+        modalEl.innerHTML = `
+          <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div class="border-b border-slate-100 pb-3">
+              <h3 class="text-base font-bold text-slate-900">Confirmar Dispensa de Cobrança</h3>
+              <p id="dismiss-charge-modal-info" class="text-xs text-slate-600 mt-1"></p>
+            </div>
+            <p class="text-xs text-slate-500">
+              Esta cobrança deixará de aparecer no quadro de Cobranças Geradas até uma nova alteração. Deseja realmente dispensar?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="cancelDismissGeneratedCharge()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="confirmDismissGeneratedCharge()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+                Sim, dispensar
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modalEl);
+      }
+
+      document.getElementById('dismiss-charge-modal-info').textContent =
+        `Paciente: ${item.patientName} • ${item.count} sessão(ões) • Venc. ${item.ddmm} • ${fmtBRL(item.totalVal)}`;
+      openModal('dismiss-charge-modal');
+    }
+
+    function cancelDismissGeneratedCharge() {
+      pendingDismissChargeKey = null;
+      closeModal('dismiss-charge-modal');
+    }
+
+    function confirmDismissGeneratedCharge() {
+      const key = pendingDismissChargeKey;
+      pendingDismissChargeKey = null;
+      closeModal('dismiss-charge-modal');
+      if (!key) return;
+      markChargesAsDismissed([key]);
+      renderGeneratedChargesDashboard();
+      showToast('Cobrança dispensada.');
+    }
+
+    function openGeneratedChargeSessionsModal(chargeKey) {
+      const item = window._generatedChargesByKey?.[chargeKey];
+      if (!item) return;
+      const sessionsList = Array.isArray(item.sessions) ? item.sessions : [];
+      const rowsHtml = sessionsList.length
+        ? sessionsList.map(s => {
+            const dtBR = fmtDate(s.data_hora?.slice(0, 10));
+            const hrBR = fmtTime(s.data_hora);
+            const stLabel = getSessionStatusLabel(s.status);
+            const val = Number(s.valor_sessao || item.totalVal / Math.max(1, sessionsList.length) || 0);
+            return `
+              <div class="py-2 flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <span class="font-bold text-slate-900">${escapeHtml(dtBR)}</span>
+                  ${hrBR ? `<span class="text-slate-500 ml-1">${escapeHtml(hrBR)}</span>` : ''}
+                  <span class="ml-2 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">${escapeHtml(stLabel)}</span>
+                </div>
+                <span class="font-bold text-emerald-700 whitespace-nowrap">${fmtBRL(val)}</span>
+              </div>
+            `;
+          }).join('')
+        : '<p class="py-3 text-xs text-slate-400">Nenhuma sessão detalhada encontrada.</p>';
+
+      let modalEl = document.getElementById('charge-sessions-modal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.id = 'charge-sessions-modal';
+        modalEl.className = 'no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4';
+        modalEl.innerHTML = `
+          <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 id="charge-sessions-modal-title" class="text-base font-bold text-slate-900">Sessões da Cobrança</h3>
+                <p id="charge-sessions-modal-sub" class="text-xs text-slate-500 mt-0.5"></p>
+              </div>
+              <button type="button" onclick="closeModal('charge-sessions-modal')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+            </div>
+            <div id="charge-sessions-modal-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto"></div>
+            <div class="flex justify-end pt-1">
+              <button type="button" onclick="closeModal('charge-sessions-modal')" class="px-4 py-2 rounded-xl bg-fuchsia-700 text-white text-xs font-semibold cursor-pointer">OK</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modalEl);
+      }
+
+      document.getElementById('charge-sessions-modal-title').textContent = `Sessões — ${item.patientName}`;
+      document.getElementById('charge-sessions-modal-sub').textContent = `Vencimento ${item.ddmm} • Total ${fmtBRL(item.totalVal)}`;
+      document.getElementById('charge-sessions-modal-list').innerHTML = rowsHtml;
+      openModal('charge-sessions-modal');
+    }
+
     function renderGeneratedChargesDashboard() {
       const container = document.getElementById('dash-generated-charges');
       if (!container) return;
 
+      const dismissedMap = getDismissedChargesMap();
       const items = [];
       for (const p of state.patients) {
         if (p.status !== 'ativo') continue;
@@ -2805,6 +3168,8 @@
         });
 
         const chargeKey = `${p.id}|${targetYM}|${computedDDMM}|${totalVal.toFixed(2)}`;
+        if (dismissedMap[chargeKey]) continue;
+
         items.push({
           chargeKey,
           patientId: p.id,
@@ -2813,37 +3178,89 @@
           ddmm: dueInfo.ddmm,
           totalVal,
           count: unpaidPrev.length,
+          sessions: unpaidPrev,
           msg
         });
       }
 
       if (!items.length) {
-        container.innerHTML = '<p class="py-2 text-slate-400">Nenhuma cobrança fechada a 5 dias do vencimento.</p>';
+        container.innerHTML = '<p class="py-2 text-slate-400">Nenhuma cobrança gerada para o período.</p>';
         return;
       }
 
+      window._generatedChargesByKey = {};
+      for (const item of items) {
+        window._generatedChargesByKey[item.chargeKey] = item;
+      }
+
       const sentMap = getSentChargesMap();
-      container.innerHTML = items.map(item => {
+      const rowsHtml = items.map(item => {
         const sentInfo = sentMap[item.chargeKey];
         const sentDateLabel = sentInfo?.sentAt ? new Date(sentInfo.sentAt).toLocaleDateString('pt-BR') : '';
         return `
-        <label class="py-2.5 flex items-start justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1 rounded-lg">
-          <span class="flex items-start gap-2">
-            <input type="checkbox" class="gen-charge-checkbox mt-0.5 rounded border-slate-300 text-emerald-600"
-              data-key="${item.chargeKey}" data-phone="${item.phone}" data-msg="${encodeURIComponent(item.msg)}" ${sentInfo ? '' : 'checked'} />
-            <span>
-              <strong class="text-slate-900">${item.patientName}</strong>
-              <span class="text-slate-500">(${item.count} sessão(ões) • Venc. ${item.ddmm})</span>
-              ${sentInfo ? `<span class="ml-1.5 inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Cobrança já enviada${sentDateLabel ? ' em ' + sentDateLabel : ''}</span>` : ''}
-            </span>
-          </span>
-          <span class="font-bold text-emerald-700 whitespace-nowrap">${fmtBRL(item.totalVal)}</span>
-        </label>
+        <div class="py-2 flex items-center justify-between gap-2 hover:bg-slate-50 px-1.5 rounded-lg">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <strong class="text-slate-900 truncate">${escapeHtml(item.patientName)}</strong>
+            <span class="text-slate-500 whitespace-nowrap text-[11px]">(${item.count}x • ${escapeHtml(item.ddmm)})</span>
+            ${sentInfo ? `<span class="inline-block px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 whitespace-nowrap" title="Cobrança já enviada${sentDateLabel ? ' em ' + sentDateLabel : ''}">Enviada${sentDateLabel ? ' ' + escapeHtml(sentDateLabel) : ''}</span>` : ''}
+            <div class="inline-flex items-center gap-1 ml-1 shrink-0">
+              <button type="button" onclick="openGeneratedChargeSessionsModal('${escapeAttr(item.chargeKey)}')"
+                class="group relative p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-fuchsia-50 hover:border-fuchsia-300 text-slate-700 hover:text-fuchsia-800 cursor-pointer"
+                aria-label="Consultar sessões da cobrança">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-medium whitespace-nowrap shadow-md z-30">
+                  Consultar sessões da cobrança
+                </span>
+              </button>
+              <button type="button" onclick="sendSingleGeneratedChargeWhatsApp('${escapeAttr(item.chargeKey)}')"
+                class="group relative p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                aria-label="Enviar cobrança via WhatsApp">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.763.461 3.484 1.336 5.008L2 22l5.141-1.344A9.93 9.93 0 0012.031 22c5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.109c-.242.68-1.406 1.297-1.938 1.375-.5.078-1.141.109-1.844-.109-.422-.141-.969-.313-1.672-.609-2.938-1.266-4.859-4.219-5.008-4.422-.141-.203-1.188-1.578-1.188-3.016 0-1.438.75-2.141 1.016-2.438.266-.297.578-.375.766-.375.188 0 .375.016.547.016.172 0 .406-.063.641.484.242.563.828 2.016.898 2.156.078.141.125.313.031.5-.094.188-.141.313-.281.469-.141.156-.297.359-.422.469-.141.125-.281.266-.125.516.156.25.703 1.156 1.516 1.875 1.047.938 1.922 1.234 2.188 1.359.266.125.422.109.578-.063.156-.172.672-.781.859-1.047.188-.266.359-.219.609-.125.25.094 1.594.75 1.859.891.266.141.453.203.516.313.063.109.063.656-.172 1.328z"/>
+                </svg>
+                <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-medium whitespace-nowrap shadow-md z-30">
+                  Enviar cobrança no WhatsApp
+                </span>
+              </button>
+              <button type="button" onclick="dismissSingleGeneratedCharge('${escapeAttr(item.chargeKey)}')"
+                class="group relative p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 cursor-pointer"
+                aria-label="Dispensar cobrança">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-medium whitespace-nowrap shadow-md z-30">
+                  Dispensar cobrança
+                </span>
+              </button>
+            </div>
+          </div>
+          <span class="font-bold text-emerald-700 whitespace-nowrap text-xs shrink-0">${fmtBRL(item.totalVal)}</span>
+        </div>
       `;
       }).join('');
+
+      container.innerHTML = rowsHtml;
     }
 
-    function sendSelectedGeneratedChargesWhatsApp() {
+
+    function sendSingleGeneratedChargeWhatsApp(chargeKey) {
+      const item = window._generatedChargesByKey?.[chargeKey];
+      if (!item) {
+        return showToast('Cobrança não encontrada. Atualize a tela e tente novamente.');
+      }
+      const phone = (item.phone || '').replace(/\D/g, '');
+      if (!phone) {
+        return showToast('Paciente sem telefone cadastrado.');
+      }
+      const fullPhone = phone.length <= 11 ? '55' + phone : phone;
+      markChargeAsSent(item.chargeKey, item.msg);
+      window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(item.msg)}`, '_blank');
+      renderGeneratedChargesDashboard();
+    }
+function sendSelectedGeneratedChargesWhatsApp() {
       const checked = Array.from(document.querySelectorAll('.gen-charge-checkbox:checked'));
       if (!checked.length) {
         return showToast('Selecione ao menos um cliente para enviar a cobrança.');
@@ -4246,6 +4663,7 @@ ${val}` : val;
         }
       }
 
+      await recordAuditLog(id ? 'update_session' : 'create_session', 'sessoes', id || null, { paciente_id: pacienteId, status, finalizado: Boolean(document.getElementById('ses-finalizado')?.checked) });
       closeModal('session-modal');
       showToast('Sessão e relatório salvos!');
       await loadAllData();
@@ -4375,7 +4793,12 @@ ${buildLetterheadHeaderHTML(cfg)}
           </div>
         </div>
       `;
+      recordAuditLog('generate_cfp_document', 'documentos_cfp', document.getElementById('doc-paciente').value || null, {
+        tipo: type,
+        data: document.getElementById('doc-data').value || null
+      });
       window.print();
+      setTimeout(() => { loadAuditLogs(); }, 400);
     });
 
     // FINANCEIRO
