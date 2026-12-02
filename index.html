@@ -7038,7 +7038,7 @@ ${buildLetterheadHeaderHTML(cfg)}
         pendingLogoFile = null;
       }
 
-      const payload = {
+      const basePayload = {
         user_id: currentUser.id,
         nome_completo: document.getElementById('cfg-nome').value.trim(),
         crp: document.getElementById('cfg-crp').value.trim() || null,
@@ -7047,7 +7047,6 @@ ${buildLetterheadHeaderHTML(cfg)}
         chave_pix: document.getElementById('cfg-pix').value.trim() || null,
         pin_bloqueio: document.getElementById('cfg-pin').value.trim() || null,
         msg_whatsapp: document.getElementById('cfg-whatsapp').value.trim() || null,
-        logo_url: logoUrlToSave,
         updated_at: new Date().toISOString()
       };
 
@@ -7063,11 +7062,35 @@ ${buildLetterheadHeaderHTML(cfg)}
         token: (document.getElementById('cfg-nf-api-token')?.value || '').trim()
       });
 
-      const { error } = await sb
+      const { data: existingCfg, error: selErr } = await sb
         .from('configuracoes_profissional')
-        .upsert(payload, { onConflict: 'user_id' });
+        .select('id')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
 
-      if (error) return showToast('Erro ao salvar configurações.');
+      const tryWriteCfg = async (withLogo) => {
+        const body = withLogo ? { ...basePayload, logo_url: logoUrlToSave } : { ...basePayload };
+        if (existingCfg?.id) {
+          return await sb.from('configuracoes_profissional').update(body).eq('id', existingCfg.id);
+        }
+        return await sb.from('configuracoes_profissional').insert(body);
+      };
+
+      let saveErr = selErr || null;
+      if (!saveErr) {
+        let writeRes = await tryWriteCfg(true);
+        const missingLogoCol = writeRes.error &&
+          (writeRes.error.code === 'PGRST204' || /logo_url/i.test(writeRes.error.message || ''));
+        if (missingLogoCol) {
+          writeRes = await tryWriteCfg(false);
+        }
+        saveErr = writeRes.error || null;
+      }
+
+      if (saveErr) {
+        console.error('Erro ao salvar configuracoes_profissional:', saveErr);
+        return showToast(`Erro ao salvar configurações (${saveErr.message || saveErr.code || 'verifique o banco'}).`);
+      }
       showToast('Configurações salvas!');
       await loadAllData();
       resetInactivityTimer();
