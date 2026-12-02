@@ -168,7 +168,19 @@
         <p class="text-sm text-slate-500 mt-1">Gestão de consultório psicológico</p>
       </div>
 
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-5 text-xs font-semibold">
+        <button type="button" id="auth-mode-login" onclick="setAuthMode('login')"
+          class="py-2 rounded-lg bg-white text-fuchsia-800 shadow-sm cursor-pointer">Entrar</button>
+        <button type="button" id="auth-mode-signup" onclick="setAuthMode('signup')"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Criar conta</button>
+      </div>
+
       <form id="login-form" class="space-y-4">
+        <div id="signup-name-wrapper" class="hidden">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Nome Completo / CRP</label>
+          <input id="signup-name" type="text" placeholder="Ex: Dra. Erica Crepaldi • CRP 06/..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-fuchsia-600 text-sm" />
+        </div>
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">E-mail</label>
           <input id="login-email" type="email" required placeholder="psicologa@exemplo.com"
@@ -179,8 +191,15 @@
           <input id="login-password" type="password" required placeholder="••••••••"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-fuchsia-600 text-sm" />
         </div>
+        <div id="signup-terms-wrapper" class="hidden">
+          <label class="flex items-start gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+            <input id="signup-terms-accept" type="checkbox" class="mt-0.5 rounded border-slate-300 text-fuchsia-700" />
+            <span>Declaro que li e aceito os Termos de Uso, a Política de Privacidade e as diretrizes da LGPD e do CFP para operação como controlador(a) dos dados clínicos.</span>
+          </label>
+        </div>
         <p id="login-error" class="text-xs text-red-600 font-medium hidden"></p>
-        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-semibold text-sm transition cursor-pointer">
+        <p id="login-info" class="text-xs text-emerald-700 font-medium hidden"></p>
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 px-4 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-semibold text-sm transition cursor-pointer">
           Entrar
         </button>
       </form>
@@ -383,6 +402,18 @@
             <option value="falecido">Falecido</option>
             <option value="lista_de_espera">Lista de espera</option>
           </select>
+        </div>
+
+        <!-- PRÉ-CADASTROS RECEBIDOS PELO LINK PÚBLICO -->
+        <div id="pre-registrations-panel" class="hidden bg-amber-50/70 border border-amber-300 rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-amber-950">Pré-Cadastros Pendentes de Aprovação</h2>
+              <p class="text-xs text-amber-800">Fichas enviadas pelo link público. Revise e aprove para incluir na lista de pacientes ativos.</p>
+            </div>
+            <span id="pre-reg-count" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-200/80 text-amber-950"></span>
+          </div>
+          <div id="pre-registrations-list" class="divide-y divide-amber-200/80 text-xs text-slate-800"></div>
         </div>
 
         <div id="patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -2107,13 +2138,66 @@
       document.addEventListener(evt, resetInactivityTimer, { passive: true })
     );
 
-    // AUTENTICAÇÃO
+    // AUTENTICAÇÃO (LOGIN + SIGNUP)
+    let currentAuthMode = 'login';
+
+    function setAuthMode(mode) {
+      currentAuthMode = mode === 'signup' ? 'signup' : 'login';
+      const isSignup = currentAuthMode === 'signup';
+      document.getElementById('auth-mode-login').className = !isSignup
+        ? 'py-2 rounded-lg bg-white text-fuchsia-800 shadow-sm cursor-pointer'
+        : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+      document.getElementById('auth-mode-signup').className = isSignup
+        ? 'py-2 rounded-lg bg-white text-fuchsia-800 shadow-sm cursor-pointer'
+        : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+      document.getElementById('signup-name-wrapper').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-terms-wrapper').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-terms-accept').required = isSignup;
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Criar conta' : 'Entrar';
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-info').classList.add('hidden');
+    }
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('login-error');
+      const infoEl = document.getElementById('login-info');
       errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
+
+      if (currentAuthMode === 'signup') {
+        const acceptedTerms = document.getElementById('signup-terms-accept')?.checked;
+        if (!acceptedTerms) {
+          errEl.textContent = 'É necessário aceitar os Termos de Uso e a Política de Privacidade/LGPD.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const fullName = document.getElementById('signup-name')?.value.trim() || '';
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName,
+              lgpd_accepted_at: new Date().toISOString()
+            }
+          }
+        });
+        if (error) {
+          errEl.textContent = error.message || 'Não foi possível criar a conta.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (data?.user && !data?.session) {
+          infoEl.textContent = 'Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.';
+          infoEl.classList.remove('hidden');
+          setAuthMode('login');
+        }
+        return;
+      }
 
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
@@ -2194,8 +2278,114 @@
         return f;
       });
       state.attachments = attRes.data || [];
+      await loadPersonalEventsFromSupabase();
+      await loadPreRegistrations();
+    // PRÉ-CADASTROS PÚBLICOS E APROVAÇÃO
+    let preRegistrationsCache = [];
 
-      applyConfigToUI();
+    async function loadPreRegistrations() {
+      if (!currentUser?.id) return;
+      const { data, error } = await sb
+        .from('pre_cadastros')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        preRegistrationsCache = data.filter(item => (item.status_aprovacao || 'pendente') === 'pendente');
+      } else {
+        preRegistrationsCache = [];
+      }
+      renderPreRegistrations();
+    }
+
+    function renderPreRegistrations() {
+      const panel = document.getElementById('pre-registrations-panel');
+      const listEl = document.getElementById('pre-registrations-list');
+      const countEl = document.getElementById('pre-reg-count');
+      if (!panel || !listEl) return;
+
+      if (!preRegistrationsCache.length) {
+        panel.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      if (countEl) {
+        countEl.textContent = `${preRegistrationsCache.length} ${preRegistrationsCache.length === 1 ? 'ficha' : 'fichas'}`;
+      }
+
+      listEl.innerHTML = preRegistrationsCache.map(item => `
+        <div class="py-3 flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-0.5 max-w-2xl">
+            <div class="font-bold text-slate-900 text-sm">${escapeHtml(item.nome_completo || 'Sem nome')}</div>
+            <div class="text-slate-600">
+              ${escapeHtml(item.telefone || 'Sem telefone')}
+              ${item.email ? ' • ' + escapeHtml(item.email) : ''}
+              ${item.cpf ? ' • CPF: ' + escapeHtml(item.cpf) : ''}
+            </div>
+            ${item.demanda_queixa ? `<p class="text-slate-700 mt-1 whitespace-pre-line"><strong>Queixa/Demanda:</strong> ${escapeHtml(item.demanda_queixa)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="approvePreRegistration('${escapeAttr(item.id)}')"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+              Aprovar Paciente
+            </button>
+            <button type="button" onclick="rejectPreRegistration('${escapeAttr(item.id)}')"
+              class="px-3 py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold cursor-pointer">
+              Descartar
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function approvePreRegistration(preId) {
+      const item = preRegistrationsCache.find(x => x.id === preId);
+      if (!item || !currentUser?.id) return;
+
+      const patientPayload = {
+        user_id: currentUser.id,
+        nome_completo: item.nome_completo,
+        cpf: item.cpf || null,
+        telefone: item.telefone || null,
+        email: item.email || null,
+        data_nascimento: item.data_nascimento || null,
+        genero: item.genero || null,
+        escolaridade: item.escolaridade || null,
+        profissao: item.profissao || null,
+        origem_conhecimento: item.origem_conhecimento || 'Link de auto-cadastro',
+        endereco_cep: item.endereco_cep || null,
+        contato_emergencia: item.contato_emergencia || null,
+        responsavel_nome: item.responsavel_nome || null,
+        responsavel_cpf: item.responsavel_cpf || null,
+        responsavel_telefone: item.responsavel_telefone || null,
+        demanda_queixa: item.demanda_queixa || null,
+        status: 'ativo',
+        modelo_cobranca: 'por_sessao',
+        valor_sessao: 0,
+        cor_agenda: '#a21caf'
+      };
+
+      const { error: insErr } = await sb.from('pacientes').insert(patientPayload);
+      if (insErr) return showToast('Erro ao aprovar pré-cadastro.');
+
+      await sb.from('pre_cadastros').update({ status_aprovacao: 'aprovado' }).eq('id', preId);
+      showToast('Pré-cadastro aprovado e paciente adicionado!');
+      await loadAllData();
+    }
+
+    async function rejectPreRegistration(preId) {
+      if (!preId) return;
+      await sb.from('pre_cadastros').update({ status_aprovacao: 'descartado' }).eq('id', preId);
+      showToast('Pré-cadastro descartado.');
+      await loadPreRegistrations();
+    }
+
+
+
+      await applyConfigToUI();
       renderDashboard();
       renderPatients();
       renderWeeklyAgenda();
@@ -2209,10 +2399,41 @@
     const LOGO_STORAGE_KEY = 'anota_psi_practitioner_logo_dataurl';
     let pendingLogoDataUrl = null;
     let pendingLogoFile = null;
+    let resolvedSignedLogoUrl = '';
+
+    async function resolvePractitionerLogoUrl() {
+      if (pendingLogoDataUrl) {
+        resolvedSignedLogoUrl = pendingLogoDataUrl;
+        return resolvedSignedLogoUrl;
+      }
+      const rawLogo = state.config?.logo_url || '';
+      if (rawLogo && !rawLogo.startsWith('http') && !rawLogo.startsWith('data:')) {
+        const { data, error } = await sb.storage.from('prontuarios-anexos').createSignedUrl(rawLogo, 3600);
+        if (!error && data?.signedUrl) {
+          resolvedSignedLogoUrl = data.signedUrl;
+          return resolvedSignedLogoUrl;
+        }
+      }
+      if (rawLogo && (rawLogo.startsWith('http') || rawLogo.startsWith('data:'))) {
+        resolvedSignedLogoUrl = rawLogo;
+        return resolvedSignedLogoUrl;
+      }
+      try {
+        const localLogo = localStorage.getItem(LOGO_STORAGE_KEY) || '';
+        resolvedSignedLogoUrl = localLogo;
+        return resolvedSignedLogoUrl;
+      } catch (_e) {
+        resolvedSignedLogoUrl = '';
+        return '';
+      }
+    }
 
     function getSavedPractitionerLogo() {
       if (pendingLogoDataUrl) return pendingLogoDataUrl;
-      if (state.config?.logo_url) return state.config.logo_url;
+      if (resolvedSignedLogoUrl) return resolvedSignedLogoUrl;
+      if (state.config?.logo_url && (state.config.logo_url.startsWith('http') || state.config.logo_url.startsWith('data:'))) {
+        return state.config.logo_url;
+      }
       try {
         return localStorage.getItem(LOGO_STORAGE_KEY) || '';
       } catch (_e) {
@@ -2289,10 +2510,9 @@
       `;
     }
 
-    function applyConfigToUI() {
-      let storedLogo = '';
-      try { storedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || ''; } catch (_e) {}
-      updateLogoPreviewUI(state.config?.logo_url || storedLogo || '');
+    async function applyConfigToUI() {
+      const logoResolved = await resolvePractitionerLogoUrl();
+      updateLogoPreviewUI(logoResolved || '');
 
       if (state.config) {
         document.getElementById('brand-name').textContent = state.config.nome_completo || 'Anotaí Psi';
@@ -3218,8 +3438,10 @@
     }
 
     const PERSONAL_EVENTS_KEY = 'anota_psi_personal_events';
+    let personalEventsCache = [];
 
     function getPersonalEvents() {
+      if (Array.isArray(personalEventsCache) && personalEventsCache.length) return personalEventsCache;
       try {
         const parsed = JSON.parse(localStorage.getItem(PERSONAL_EVENTS_KEY) || '[]');
         return Array.isArray(parsed) ? parsed : [];
@@ -3229,9 +3451,22 @@
     }
 
     function savePersonalEvents(list) {
+      personalEventsCache = Array.isArray(list) ? list : [];
       try {
-        localStorage.setItem(PERSONAL_EVENTS_KEY, JSON.stringify(list));
+        localStorage.setItem(PERSONAL_EVENTS_KEY, JSON.stringify(personalEventsCache));
       } catch (_e) {}
+    }
+
+    async function loadPersonalEventsFromSupabase() {
+      if (!currentUser?.id) return;
+      const { data, error } = await sb
+        .from('compromissos_pessoais')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('data_hora', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        savePersonalEvents(data);
+      }
     }
 
     function openPersonalEventModal(eventId = null) {
@@ -3246,7 +3481,7 @@
       openModal('personal-event-modal');
     }
 
-    document.getElementById('personal-event-form')?.addEventListener('submit', (e) => {
+    document.getElementById('personal-event-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('per-id').value;
       const titulo = document.getElementById('per-titulo').value.trim();
@@ -3255,27 +3490,41 @@
       const obs = document.getElementById('per-obs').value.trim();
       if (!titulo || !dtInput) return;
 
-      const list = getPersonalEvents();
-      const item = {
-        id: id || ('per_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+      const payload = {
+        user_id: currentUser.id,
         titulo,
         data_hora: new Date(dtInput).toISOString(),
         duracao_minutos: duracao,
-        observacoes: obs
+        observacoes: obs || null
       };
 
-      const nextList = id ? list.map(x => x.id === id ? item : x) : [...list, item];
-      savePersonalEvents(nextList);
+      if (currentUser?.id) {
+        if (id && !String(id).startsWith('per_')) {
+          await sb.from('compromissos_pessoais').update(payload).eq('id', id);
+        } else {
+          await sb.from('compromissos_pessoais').insert(payload);
+        }
+        await loadPersonalEventsFromSupabase();
+      } else {
+        const list = getPersonalEvents();
+        const item = { ...payload, id: id || ('per_' + Date.now()) };
+        savePersonalEvents(id ? list.map(x => x.id === id ? item : x) : [...list, item]);
+      }
+
       closeModal('personal-event-modal');
       showToast('Compromisso pessoal salvo!');
       renderWeeklyAgenda();
     });
 
-    function deletePersonalEvent() {
+    async function deletePersonalEvent() {
       const id = document.getElementById('per-id').value;
       if (!id) return;
-      const nextList = getPersonalEvents().filter(x => x.id !== id);
-      savePersonalEvents(nextList);
+      if (currentUser?.id && !String(id).startsWith('per_')) {
+        await sb.from('compromissos_pessoais').delete().eq('id', id);
+        await loadPersonalEventsFromSupabase();
+      } else {
+        savePersonalEvents(getPersonalEvents().filter(x => x.id !== id));
+      }
       closeModal('personal-event-modal');
       showToast('Compromisso pessoal removido.');
       renderWeeklyAgenda();
@@ -4408,9 +4657,10 @@ ${buildLetterheadHeaderHTML(cfg)}
         const logoPath = `${currentUser.id}/logo_timbrado.${ext}`;
         const { error: upLogoErr } = await sb.storage.from('prontuarios-anexos').upload(logoPath, pendingLogoFile, { upsert: true });
         if (!upLogoErr) {
-          const { data: pubData } = sb.storage.from('prontuarios-anexos').getPublicUrl(logoPath);
-          if (pubData?.publicUrl) {
-            logoUrlToSave = pubData.publicUrl;
+          logoUrlToSave = logoPath;
+          const { data: signedData } = await sb.storage.from('prontuarios-anexos').createSignedUrl(logoPath, 3600);
+          if (signedData?.signedUrl) {
+            resolvedSignedLogoUrl = signedData.signedUrl;
           }
         }
         pendingLogoFile = null;
@@ -4781,8 +5031,23 @@ ${buildLetterheadHeaderHTML(cfg)}
       };
       if (profId) payload.user_id = profId;
 
-      const { error } = await sb.from('pacientes').insert(payload);
-      if (error) {
+      let submitError = null;
+      const prePayload = {
+        ...payload,
+        lgpd_aceito: Boolean(document.getElementById('pub-lgpd-accept')?.checked),
+        status_aprovacao: 'pendente'
+      };
+      delete prePayload.status;
+      delete prePayload.modelo_cobranca;
+      delete prePayload.valor_sessao;
+
+      const { error: preErr } = await sb.from('pre_cadastros').insert(prePayload);
+      if (preErr) {
+        const { error: patErr } = await sb.from('pacientes').insert(payload);
+        submitError = patErr;
+      }
+
+      if (submitError) {
         fb.textContent = 'Não foi possível enviar o cadastro agora. Verifique se o formulário de auto-cadastro está habilitado no banco.';
         fb.classList.add('text-red-600');
         return;
