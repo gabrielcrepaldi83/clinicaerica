@@ -1290,10 +1290,83 @@
               </div>
             </div>
           </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-800">Conexão Própria com API Fiscal (NFS-e)</label>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Cada profissional pode conectar sua própria conta na API fiscal (ex.: Webmania ou Focus NFe) e ambiente de emissão, mantendo cobrança e credenciais separadas.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="cfg-nf-api-provider" class="block text-xs font-semibold text-slate-700 mb-1">Provedor / API</label>
+                <select id="cfg-nf-api-provider" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                  <option value="webmania">Webmania</option>
+                  <option value="focus_nfe">Focus NFe</option>
+                  <option value="emitiva_rp">Emitiva / Nota RP</option>
+                  <option value="nota_control">Nota Control / ISS.Net</option>
+                </select>
+              </div>
+              <div>
+                <label for="cfg-nf-api-env" class="block text-xs font-semibold text-slate-700 mb-1">Ambiente</label>
+                <select id="cfg-nf-api-env" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                  <option value="homologacao">Homologação (Testes)</option>
+                  <option value="producao">Produção (Validade Fiscal)</option>
+                </select>
+              </div>
+              <div>
+                <label for="cfg-nf-api-service-code" class="block text-xs font-semibold text-slate-700 mb-1">Código de Serviço (LC 116 / Mun.)</label>
+                <input id="cfg-nf-api-service-code" type="text" placeholder="Ex: 04.01 ou NBS"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              </div>
+            </div>
+            <div>
+              <label for="cfg-nf-api-token" class="block text-xs font-semibold text-slate-700 mb-1">Bearer Token / API Key da Conta do Usuário</label>
+              <input id="cfg-nf-api-token" type="password" autocomplete="off" placeholder="Cole aqui o token da sua conta na API fiscal"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+          </div>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-sm font-semibold cursor-pointer">
             Salvar Configurações
           </button>
         </form>
+
+        <!-- GUIA DETALHADO: COMO EMITIR NF COM SUA PRÓPRIA API -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Guia: Como Emitir NF Usando Sua Própria API</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Passo a passo para configurar sua conta na API fiscal, validar o cadastro do tomador e emitir em lote sem retrabalho.</p>
+            </div>
+            <button type="button" onclick="toggleNFSetupGuide()" id="btn-toggle-nf-guide"
+              class="px-3.5 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+              Abrir Guia Completo
+            </button>
+          </div>
+
+          <div id="nf-setup-guide-box" class="hidden pt-3 border-t border-slate-100 space-y-4 text-xs text-slate-700 leading-relaxed">
+            <div class="space-y-1">
+              <h3 class="font-bold text-slate-900 text-sm">1. Crie sua conta na API fiscal e prepare certificado/credenciamento</h3>
+              <p>Abra sua conta diretamente no provedor escolhido (por exemplo, Webmania ou Focus NFe) para que o faturamento por documento emitido fique na sua própria conta. Verifique com sua contabilidade o <strong>certificado digital A1</strong>, o credenciamento na prefeitura / Emissor Nacional e o <strong>código de serviço</strong> correto do atendimento psicológico.</p>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="font-bold text-slate-900 text-sm">2. Cadastre sua API, ambiente e descrição padrão nas Configurações</h3>
+              <p>Acima em <strong>Configurações do Consultório</strong>, selecione o provedor, escolha <strong>Homologação (Testes)</strong> no início, informe o código de serviço, cole o token da sua conta e ajuste o <strong>Modelo da Descrição da NF</strong> (com variáveis como <code class="bg-slate-100 px-1 rounded">{dias}</code>, <code class="bg-slate-100 px-1 rounded">{mes}</code>, <code class="bg-slate-100 px-1 rounded">{ano}</code>, <code class="bg-slate-100 px-1 rounded">{profissional}</code> e <code class="bg-slate-100 px-1 rounded">{crp}</code>). Clique em <strong>Salvar Configurações</strong>.</p>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="font-bold text-slate-900 text-sm">3. Revise os Dados Fiscais do Tomador de cada paciente (evita erro de CPF)</h3>
+              <p>Abra o cadastro do paciente e vá em <strong>Dados Fiscais do Tomador (NF-e / NFS-e)</strong>. Defina se a nota sai no <strong>Próprio Paciente</strong>, no <strong>Responsável Cadastrado</strong> (ideal para menores/dependentes) ou em <strong>Outro Tomador Específico</strong>, e preencha CPF/CNPJ, CEP, logradouro, número, bairro, cidade e UF. Isso evita ter que corrigir endereço ou nome puxado errado na hora de emitir.</p>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="font-bold text-slate-900 text-sm">4. Valide e emita o lote mensal na aba Financeiro</h3>
+              <p>Na aba <strong>Financeiro</strong>, acesse o quadro <strong>Emissão de NF em Lote</strong>. O sistema separa o que está <strong>Pronta p/ NF</strong> do que tem <strong>Pendência</strong>, exibe a prévia da <strong>Descrição NF</strong> com as datas das sessões e permite emitir em lote (ou começar emitindo 1 nota em <strong>Homologação</strong> antes de mudar para <strong>Produção</strong>).</p>
+            </div>
+          </div>
+        </div>
 
         <!-- IMPORTADOR DE PLANILHA -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
@@ -3444,6 +3517,18 @@
       const nfTplEl = document.getElementById('cfg-nf-desc-template');
       if (nfCallEl) nfCallEl.value = nfCfg.nomeChamada || '';
       if (nfTplEl) nfTplEl.value = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
+
+      const apiCfg = getNFAPIConfig();
+      const apiProvEl = document.getElementById('cfg-nf-api-provider');
+      const apiEnvEl = document.getElementById('cfg-nf-api-env');
+      const apiCodeEl = document.getElementById('cfg-nf-api-service-code');
+      const apiTokEl = document.getElementById('cfg-nf-api-token');
+      if (apiProvEl) apiProvEl.value = apiCfg.provider || 'webmania';
+      if (apiEnvEl) apiEnvEl.value = apiCfg.environment || 'homologacao';
+      if (apiCodeEl) apiCodeEl.value = apiCfg.serviceCode || '';
+      if (apiTokEl) apiTokEl.value = apiCfg.token || '';
+      const batchProvSel = document.getElementById('fin-nf-provider');
+      if (batchProvSel && apiCfg.provider) batchProvSel.value = apiCfg.provider;
       const billTplEl = document.getElementById('fin-billing-template');
       if (billTplEl) {
         let localTpl = '';
@@ -6736,8 +6821,18 @@ ${buildLetterheadHeaderHTML(cfg)}
     }
 
     const NF_DESC_CONFIG_KEY = 'anota_psi_nf_desc_config';
+    const NF_API_CONFIG_KEY = 'anota_psi_nf_api_config';
     const DEFAULT_NF_DESC_TEMPLATE =
       'Referente às sessões de psicoterapia realizadas nos dias {dias} de {mes} de {ano} pela psicóloga {profissional} - CRP {crp}';
+
+    function toggleNFSetupGuide() {
+      const box = document.getElementById('nf-setup-guide-box');
+      const btn = document.getElementById('btn-toggle-nf-guide');
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !isHidden);
+      if (btn) btn.textContent = isHidden ? 'Ocultar Guia' : 'Abrir Guia Completo';
+    }
 
     function getNFDescriptionConfig() {
       try {
@@ -6754,6 +6849,26 @@ ${buildLetterheadHeaderHTML(cfg)}
     function saveNFDescriptionConfig(cfgObj) {
       try {
         localStorage.setItem(NF_DESC_CONFIG_KEY, JSON.stringify(cfgObj));
+      } catch (_e) {}
+    }
+
+    function getNFAPIConfig() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(NF_API_CONFIG_KEY) || '{}');
+        return {
+          provider: parsed?.provider || 'webmania',
+          environment: parsed?.environment || 'homologacao',
+          serviceCode: (parsed?.serviceCode || '').trim(),
+          token: (parsed?.token || '').trim()
+        };
+      } catch (_e) {
+        return { provider: 'webmania', environment: 'homologacao', serviceCode: '', token: '' };
+      }
+    }
+
+    function saveNFAPIConfig(apiObj) {
+      try {
+        localStorage.setItem(NF_API_CONFIG_KEY, JSON.stringify(apiObj));
       } catch (_e) {}
     }
 
@@ -6826,8 +6941,12 @@ ${buildLetterheadHeaderHTML(cfg)}
           if (!check.ready) continue;
 
           const nfDescricao = buildNFDescriptionForFinanceItem(finItem, pat);
+          const apiCfg = getNFAPIConfig();
           const payload = {
             provider,
+            environment: apiCfg.environment || 'homologacao',
+            serviceCode: apiCfg.serviceCode || '',
+            apiToken: apiCfg.token || '',
             financeId: finItem.id,
             patientId: pat?.id || null,
             valor: Number(finItem.valor || 0),
@@ -6935,6 +7054,13 @@ ${buildLetterheadHeaderHTML(cfg)}
       saveNFDescriptionConfig({
         nomeChamada: (document.getElementById('cfg-nf-nome-chamada')?.value || '').trim(),
         template: (document.getElementById('cfg-nf-desc-template')?.value || '').trim() || DEFAULT_NF_DESC_TEMPLATE
+      });
+
+      saveNFAPIConfig({
+        provider: document.getElementById('cfg-nf-api-provider')?.value || 'webmania',
+        environment: document.getElementById('cfg-nf-api-env')?.value || 'homologacao',
+        serviceCode: (document.getElementById('cfg-nf-api-service-code')?.value || '').trim(),
+        token: (document.getElementById('cfg-nf-api-token')?.value || '').trim()
       });
 
       const { error } = await sb
