@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
   <style>
     @media print {
+      @page { margin: 14mm; }
       .no-print, #app-screen, #login-screen, #public-register-screen, #lock-screen { display: none !important; }
       html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; }
       .print-only, #print-area { display: block !important; position: relative !important; margin: 0 auto !important; padding: 12px 16px !important; max-width: 100% !important; break-before: avoid; page-break-before: avoid; }
@@ -252,7 +253,7 @@
           <button onclick="switchTab('pacientes')" data-tab="pacientes" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Pacientes</button>
           <button onclick="switchTab('anamnese')" data-tab="anamnese" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Anamnese</button>
           <button onclick="switchTab('instrumentos')" data-tab="instrumentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Instrumentos</button>
-          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Documentos & Auditoria</button>
+          <button onclick="switchTab('documentos')" data-tab="documentos" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Documentos CFP</button>
           <button onclick="switchTab('financeiro')" data-tab="financeiro" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Financeiro</button>
           <button onclick="switchTab('config')" data-tab="config" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap cursor-pointer">Configurações</button>
         </nav>
@@ -520,7 +521,18 @@
             <div id="detail-attachments" class="divide-y divide-slate-100 text-xs"></div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="border-b border-slate-200 flex flex-wrap gap-2 pt-1">
+            <button type="button" id="pat-subtab-historico" onclick="switchPatientDetailSubtab('historico')"
+              class="px-4 py-2 rounded-t-xl text-xs font-bold bg-fuchsia-700 text-white cursor-pointer">
+              Histórico Clínico & Sessões
+            </button>
+            <button type="button" id="pat-subtab-auditoria" onclick="switchPatientDetailSubtab('auditoria')"
+              class="px-4 py-2 rounded-t-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+              Auditoria do Cliente
+            </button>
+          </div>
+
+          <div id="patient-subpanel-historico" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div>
               <h3 class="font-bold text-slate-900 mb-2">Próximas Sessões & Atualizações</h3>
               <div id="detail-sessions" class="space-y-2 max-h-72 overflow-y-auto text-sm"></div>
@@ -535,6 +547,21 @@
             <div>
               <h3 class="font-bold text-slate-900 mb-2">Instrumentos Aplicados</h3>
               <div id="detail-instruments" class="space-y-2 max-h-72 overflow-y-auto text-sm"></div>
+            </div>
+          </div>
+
+          <div id="patient-subpanel-auditoria" class="hidden border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm">Auditoria deste Cliente</h3>
+                <p class="text-xs text-slate-500">Ações registradas exclusivamente para este paciente (sessões, documentos, pré-cadastro e emissões).</p>
+              </div>
+              <button type="button" onclick="loadPatientAuditLogs(state.selectedPatientId)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                ↻ Atualizar
+              </button>
+            </div>
+            <div id="detail-audit-logs" class="divide-y divide-slate-200/70 text-xs text-slate-700 bg-white rounded-xl border border-slate-200 px-3">
+              <p class="py-3 text-slate-400">Nenhuma ação registrada para este cliente.</p>
             </div>
           </div>
         </div>
@@ -612,27 +639,23 @@
             <textarea id="doc-body" rows="7" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm leading-relaxed"></textarea>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label for="doc-output-mode" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Ação ao Gerar</label>
+              <select id="doc-output-mode" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 bg-white">
+                <option value="save_and_print" selected>Guardar documento + Imprimir</option>
+                <option value="save_only">Apenas guardar documento (no paciente)</option>
+                <option value="print_only">Apenas imprimir / PDF</option>
+              </select>
+            </div>
+          </div>
+
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-sm font-semibold cursor-pointer">
-            Gerar Documento / Salvar PDF
+            Executar Ação do Documento
           </button>
         </form>
 
-        <!-- PAINEL DE TRILHA DE AUDITORIA (NO RODAPÉ DA ABA DOCUMENTOS & AUDITORIA) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Trilha de Auditoria</h2>
-              <p class="text-xs text-slate-500">Registro cronológico de ações de integridade, sessões, pré-cadastros e emissões de documentos.</p>
-            </div>
-            <button type="button" onclick="loadAuditLogs()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
-              ↻ Atualizar
-            </button>
-          </div>
 
-          <div id="audit-logs-list" class="divide-y divide-slate-100 text-xs text-slate-700">
-            <p class="py-3 text-slate-400">Nenhum evento de auditoria carregado ainda.</p>
-          </div>
-        </div>
       </section>
 
       <!-- ABA: ANAMNESE -->
@@ -949,24 +972,8 @@
           </button>
         </div>
 
-        <!-- TABELA DE LANÇAMENTOS -->
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                  <th class="py-3 px-4">Vencimento</th>
-                  <th class="py-3 px-4">Paciente</th>
-                  <th class="py-3 px-4">Descrição</th>
-                  <th class="py-3 px-4">Valor</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="finance-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-            </table>
-          </div>
-        </div>
+        <!-- QUADROS POR CLIENTE -->
+        <div id="finance-client-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
         <!-- QUADRO RETRÁTIL NO FINAL: MODELO DA MENSAGEM DE COBRANÇA -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
@@ -1598,6 +1605,60 @@
     </div>
   </div>
 
+  <!-- MODAL: LANÇAR PAGAMENTO (EM BLOCO DE SESSÕES EM ABERTO) -->
+  <div id="payment-batch-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Lançar Pagamento</h3>
+          <p id="pay-batch-patient-info" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('payment-batch-modal')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+      </div>
+
+      <form id="payment-batch-form" class="space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold uppercase text-slate-600">Selecione as sessões em aberto</label>
+            <button type="button" onclick="toggleSelectAllBatchPayments()" class="text-xs font-semibold text-fuchsia-700 hover:underline cursor-pointer">
+              Marcar / Desmarcar todas
+            </button>
+          </div>
+          <div id="pay-batch-items-list" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <label for="pay-batch-date" class="block text-xs font-semibold text-slate-600 mb-1">Data do Pagamento *</label>
+            <input id="pay-batch-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label for="pay-batch-method" class="block text-xs font-semibold text-slate-600 mb-1">Forma de Pagamento</label>
+            <select id="pay-batch-method" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="Pix">Pix</option>
+              <option value="Transferência">Transferência</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Total Selecionado</label>
+            <div id="pay-batch-total" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-800">
+              R$ 0,00
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('payment-batch-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">
+            Confirmar Pagamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: COBRANÇA WHATSAPP -->
   <div id="billing-whatsapp-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -2198,8 +2259,74 @@
     );
 
     // TRILHA DE AUDITORIA (REGISTRO DE INTEGRIDADE E HISTÓRICO)
+    const LOCAL_AUDIT_LOGS_KEY = 'anota_psi_local_audit_logs';
+
+    function getLocalAuditLogs() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(LOCAL_AUDIT_LOGS_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalAuditLog(entry) {
+      try {
+        const list = getLocalAuditLogs();
+        const deduped = [entry, ...list.filter(x => x.id !== entry.id)].slice(0, 50);
+        localStorage.setItem(LOCAL_AUDIT_LOGS_KEY, JSON.stringify(deduped));
+      } catch (_e) {}
+    }
+
+    function canonicalizeDetails(details) {
+      if (!details || typeof details !== 'object') return '{}';
+      const sortedKeys = Object.keys(details).sort();
+      const norm = {};
+      for (const k of sortedKeys) {
+        norm[k] = details[k];
+      }
+      return JSON.stringify(norm);
+    }
+
+    function mergeAuditLogs(dbLogs, localLogs) {
+      const seen = new Set();
+      const merged = [];
+      // Prefer dbLogs first so database rows take precedence over local fallback rows
+      for (const item of [...(dbLogs || []), ...(localLogs || [])]) {
+        const dtLabel = item.created_at ? fmtDateTime(item.created_at) : '—';
+        const canonDetails = canonicalizeDetails(item.details || {});
+        const sig = `${item.action || ''}|${item.entity_type || ''}|${canonDetails}|${dtLabel}`;
+        if (seen.has(sig)) continue;
+        seen.add(sig);
+        merged.push(item);
+      }
+      return merged
+        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+        .slice(0, 50);
+    }
+
     async function recordAuditLog(action, entityType, entityId, details = {}) {
       if (!currentUser?.id) return;
+      const nowIso = new Date().toISOString();
+      const existing = getLocalAuditLogs();
+      const isDuplicateRecent = existing.some(x =>
+        x.action === action &&
+        x.entity_type === entityType &&
+        JSON.stringify(x.details || {}) === JSON.stringify(details || {}) &&
+        Math.abs(new Date(x.created_at || 0).getTime() - new Date(nowIso).getTime()) < 4000
+      );
+      if (isDuplicateRecent) return;
+
+      const entry = {
+        id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        user_id: currentUser.id,
+        action,
+        entity_type: entityType,
+        entity_id: entityId || null,
+        details,
+        created_at: nowIso
+      };
+      saveLocalAuditLog(entry);
       try {
         await sb.from('audit_logs').insert({
           user_id: currentUser.id,
@@ -2209,6 +2336,9 @@
           details
         });
       } catch (_e) {}
+      if (state.selectedPatientId) {
+        loadPatientAuditLogs(state.selectedPatientId);
+      }
     }
 
     const AUDIT_ACTION_LABELS = {
@@ -2216,40 +2346,82 @@
       update_session: 'Atualização de sessão',
       approve_pre_registration: 'Aprovação de pré-cadastro',
       reject_pre_registration: 'Descarte de pré-cadastro',
+      attach_document: 'Anexo de documento do paciente',
       generate_cfp_document: 'Emissão de documento CFP'
     };
 
-    async function loadAuditLogs() {
-      const listEl = document.getElementById('audit-logs-list');
-      if (!listEl) return;
-      if (!currentUser?.id) {
-        listEl.innerHTML = '<p class="py-3 text-slate-400">Faça login para visualizar os registros de auditoria.</p>';
-        return;
+    function switchPatientDetailSubtab(subtab) {
+      const isAud = subtab === 'auditoria';
+      const histPanel = document.getElementById('patient-subpanel-historico');
+      const audPanel = document.getElementById('patient-subpanel-auditoria');
+      const btnHist = document.getElementById('pat-subtab-historico');
+      const btnAud = document.getElementById('pat-subtab-auditoria');
+      if (histPanel) histPanel.classList.toggle('hidden', isAud);
+      if (audPanel) audPanel.classList.toggle('hidden', !isAud);
+      if (btnHist) {
+        btnHist.className = !isAud
+          ? 'px-4 py-2 rounded-t-xl text-xs font-bold bg-fuchsia-700 text-white cursor-pointer'
+          : 'px-4 py-2 rounded-t-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
       }
-
-      try {
-        const { data, error } = await sb
-          .from('audit_logs')
-          .select('*')
-          .eq('user_id', currentUser.id)
-          .order('created_at', { ascending: false })
-          .limit(30);
-
-        if (error) {
-          listEl.innerHTML = '<p class="py-3 text-slate-400">Tabela de auditoria ainda não habilitada no banco ou sem registros recentes.</p>';
-          return;
-        }
-        renderAuditLogs(data || []);
-      } catch (_e) {
-        listEl.innerHTML = '<p class="py-3 text-slate-400">Não foi possível carregar os registros de auditoria agora.</p>';
+      if (btnAud) {
+        btnAud.className = isAud
+          ? 'px-4 py-2 rounded-t-xl text-xs font-bold bg-fuchsia-700 text-white cursor-pointer'
+          : 'px-4 py-2 rounded-t-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      }
+      if (isAud && state.selectedPatientId) {
+        loadPatientAuditLogs(state.selectedPatientId);
       }
     }
 
-    function renderAuditLogs(logs) {
-      const listEl = document.getElementById('audit-logs-list');
+    function filterLogsForPatient(logs, patientId) {
+      if (!patientId) return [];
+      const pat = getPatient(patientId);
+      const patNameNorm = (pat?.nome_completo || '').trim().toLowerCase();
+      return (logs || []).filter(item => {
+        const d = item.details && typeof item.details === 'object' ? item.details : {};
+        if (d.paciente_id && d.paciente_id === patientId) return true;
+        if (item.entity_type === 'pacientes' && item.entity_id === patientId) return true;
+        if (patNameNorm && d.nome_completo && String(d.nome_completo).trim().toLowerCase() === patNameNorm) return true;
+        return false;
+      });
+    }
+
+    async function loadPatientAuditLogs(patientId) {
+      const listEl = document.getElementById('detail-audit-logs');
+      if (!listEl) return;
+      if (!patientId) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Selecione um cliente para visualizar a auditoria.</p>';
+        return;
+      }
+
+      const localLogs = getLocalAuditLogs().filter(x => !x.user_id || x.user_id === currentUser?.id);
+      let dbLogs = [];
+      try {
+        if (currentUser?.id) {
+          const { data, error } = await sb
+            .from('audit_logs')
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (!error && Array.isArray(data)) dbLogs = data;
+        }
+      } catch (_e) {}
+
+      const combined = filterLogsForPatient(mergeAuditLogs(dbLogs, localLogs), patientId);
+      renderAuditLogsInto(listEl, combined);
+    }
+
+    async function loadAuditLogs() {
+      if (state.selectedPatientId) {
+        await loadPatientAuditLogs(state.selectedPatientId);
+      }
+    }
+
+    function renderAuditLogsInto(listEl, logs) {
       if (!listEl) return;
       if (!Array.isArray(logs) || !logs.length) {
-        listEl.innerHTML = '<p class="py-3 text-slate-400">Nenhum evento registrado até o momento.</p>';
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Nenhuma ação registrada para este cliente ainda.</p>';
         return;
       }
 
@@ -2258,8 +2430,8 @@
         const dtStr = item.created_at ? fmtDateTime(item.created_at) : '—';
         const d = item.details && typeof item.details === 'object' ? item.details : {};
         const extraParts = [];
-        if (d.nome_completo) extraParts.push(`Paciente: ${d.nome_completo}`);
-        if (d.paciente_id && getPatientName(d.paciente_id) !== 'Paciente') extraParts.push(`Paciente: ${getPatientName(d.paciente_id)}`);
+        if (d.nome_arquivo) extraParts.push(`Arquivo: ${d.nome_arquivo}`);
+        if (d.categoria) extraParts.push(`Categoria: ${d.categoria}`);
         if (d.status) extraParts.push(`Status: ${getSessionStatusLabel(d.status)}`);
         if (d.finalizado) extraParts.push('Prontuário finalizado');
         if (d.tipo) extraParts.push(`Modelo: ${d.tipo}`);
@@ -2268,7 +2440,6 @@
           <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-bold text-slate-900">${escapeHtml(label)}</span>
-              <span class="text-slate-500 ml-1.5">(${escapeHtml(item.entity_type || 'registro')})</span>
               ${extraParts.length ? `<div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(extraParts.join(' • '))}</div>` : ''}
             </div>
             <span class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(dtStr)}</span>
@@ -2737,16 +2908,16 @@
     function buildLetterheadHeaderHTML(cfg) {
       const logoSrc = getSavedPractitionerLogo();
       const logoHtml = logoSrc
-        ? `<img src="${logoSrc}" alt="Logomarca" style="max-height: 56px; max-width: 140px; object-fit: contain;" class="shrink-0" />`
+        ? `<div style="width: 156px; height: 64px;" class="rounded-xl border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 flex items-center justify-center overflow-hidden shrink-0">
+             <img src="${logoSrc}" alt="Logomarca" style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+           </div>`
         : '';
       return `
-        <div class="border-b pb-4 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3.5">
-            ${logoHtml}
-            <div>
-              <h1 class="text-xl font-bold text-slate-900">${cfg.nome_completo || 'Psicóloga'}</h1>
-              <p class="text-sm text-slate-600">${cfg.crp || ''} ${cfg.endereco_consultorio ? '• ' + cfg.endereco_consultorio : ''}</p>
-            </div>
+        <div class="border-b border-slate-200 pb-4 flex items-center gap-4">
+          ${logoHtml}
+          <div class="min-w-0 flex-1">
+            <h1 class="text-xl font-bold text-slate-900">${escapeHtml(cfg.nome_completo || 'Psicóloga')}</h1>
+            <p class="text-sm text-slate-600 mt-0.5">${escapeHtml(cfg.crp || '')} ${cfg.endereco_consultorio ? '• ' + escapeHtml(cfg.endereco_consultorio) : ''}</p>
           </div>
         </div>
       `;
@@ -3591,6 +3762,8 @@ function sendSelectedGeneratedChargesWhatsApp() {
 
       renderInstrumentChart(pInst);
       renderAttachments(id);
+      switchPatientDetailSubtab('historico');
+      loadPatientAuditLogs(id);
       document.getElementById('patient-detail-panel').classList.remove('hidden');
     }
 
@@ -3797,16 +3970,36 @@ function sendSelectedGeneratedChargesWhatsApp() {
       const file = fileInput.files[0];
       if (!file) return;
 
-      const path = `${currentUser.id}/${state.selectedPatientId}/${Date.now()}_${file.name}`;
-      const { error: upErr } = await sb.storage.from('prontuarios-anexos').upload(path, file);
-      if (upErr) return showToast('Erro ao enviar arquivo (verifique o bucket prontuarios-anexos).');
+      const dotIdx = file.name.lastIndexOf('.');
+      const baseRaw = dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name;
+      const extRaw = dotIdx > 0 ? file.name.slice(dotIdx) : '';
+      const cleanBase = baseRaw
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'arquivo';
+      const cleanExt = extRaw.replace(/[^a-zA-Z0-9.]/g, '').slice(0, 12);
+      const path = `${currentUser.id}/${state.selectedPatientId}/${Date.now()}_${cleanBase}${cleanExt}`;
+      const { error: upErr } = await sb.storage.from('prontuarios-anexos').upload(path, file, { upsert: false });
+      if (upErr) {
+        return showToast(`Erro ao enviar arquivo: ${upErr.message || 'verifique o bucket prontuarios-anexos'}`);
+      }
 
-      await sb.from('anexos_paciente').insert({
+      const categoryVal = document.getElementById('upload-category').value;
+      const { data: insertedAtt, error: insAttErr } = await sb.from('anexos_paciente').insert({
         user_id: currentUser.id,
         paciente_id: state.selectedPatientId,
         nome_arquivo: file.name,
         caminho_storage: path,
-        categoria: document.getElementById('upload-category').value
+        categoria: categoryVal
+      }).select().maybeSingle();
+      if (insAttErr) {
+        return showToast(`Arquivo enviado, mas erro ao salvar registro: ${insAttErr.message}`);
+      }
+      await recordAuditLog('attach_document', 'anexos_paciente', insertedAtt?.id || null, {
+        paciente_id: state.selectedPatientId,
+        nome_arquivo: file.name,
+        categoria: categoryVal
       });
 
       fileInput.value = '';
@@ -4768,37 +4961,87 @@ ${val}` : val;
       }
     }
 
-    document.getElementById('doc-generator-form').addEventListener('submit', (e) => {
+    async function saveGeneratedCFPDocumentToPatient(patientId, title, docDateISO, bodyText, cfg) {
+      if (!patientId || !currentUser?.id) return false;
+      const cleanTitle = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+      const fileName = `${cleanTitle}_${docDateISO || new Date().toISOString().slice(0, 10)}.html`;
+      const docHtml = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" /><title>${escapeHtml(title)}</title><style>body{font-family:sans-serif;max-width:720px;margin:32px auto;color:#0f172a;line-height:1.6}h1{font-size:18px;margin-bottom:4px}h2{text-align:center;text-transform:uppercase;font-size:16px;margin:28px 0 18px}.sig{margin-top:56px;text-align:center;font-size:13px}.sig-line{border-top:1px solid #64748b;width:260px;margin:0 auto;padding-top:6px}</style></head><body><div><h1>${escapeHtml(cfg.nome_completo || 'Psicóloga')}</h1><div>${escapeHtml(cfg.crp || '')}${cfg.endereco_consultorio ? ' • ' + escapeHtml(cfg.endereco_consultorio) : ''}</div><hr/></div><h2>${escapeHtml(title)}</h2><p style="white-space:pre-line;text-align:justify;">${escapeHtml(bodyText)}</p><p style="margin-top:24px;color:#475569;font-size:13px;">Data: ${escapeHtml(fmtDate(docDateISO))}</p><div class="sig"><div class="sig-line">${escapeHtml(cfg.nome_completo || 'Assinatura e Carimbo')}<br/><small>${escapeHtml(cfg.crp || '')}</small></div></div></body></html>`;
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const path = `${currentUser.id}/${patientId}/${Date.now()}_${fileName}`;
+      const { error: upErr } = await sb.storage.from('prontuarios-anexos').upload(path, blob, { contentType: 'text/html' });
+      if (upErr) {
+        showToast(`Erro ao guardar documento: ${upErr.message}`);
+        return false;
+      }
+      const { error: insErr } = await sb.from('anexos_paciente').insert({
+        user_id: currentUser.id,
+        paciente_id: patientId,
+        nome_arquivo: fileName,
+        caminho_storage: path,
+        categoria: 'Relatório de Sessão'
+      });
+      if (insErr) {
+        showToast(`Documento enviado, mas erro ao registrar no paciente: ${insErr.message}`);
+        return false;
+      }
+      return true;
+    }
+
+    document.getElementById('doc-generator-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const type = document.getElementById('doc-type').value;
+      const patientId = document.getElementById('doc-paciente').value || null;
+      const docDateISO = document.getElementById('doc-data').value || new Date().toISOString().slice(0, 10);
+      const outputMode = document.getElementById('doc-output-mode')?.value || 'save_and_print';
       const titles = {
         declaracao: 'Declaração de Comparecimento',
         atestado: 'Atestado Psicológico',
         encaminhamento: 'Encaminhamento Psicológico'
       };
+      const docTitle = titles[type] || 'Documento Psicológico';
       const cfg = state.config || {};
       const bodyText = document.getElementById('doc-body').value;
 
-      document.getElementById('print-area').innerHTML = `
-        <div class="border border-slate-300 rounded-xl p-10 space-y-8">
-${buildLetterheadHeaderHTML(cfg)}
-          <h2 class="text-lg font-bold uppercase tracking-wider text-center">${titles[type]}</h2>
-          <p class="text-sm leading-relaxed whitespace-pre-line text-justify">${bodyText}</p>
-          <p class="text-sm text-slate-600 pt-6">Data: ${fmtDate(document.getElementById('doc-data').value)}</p>
-          <div class="pt-14 text-center text-sm">
-            <div class="border-t border-slate-400 w-72 mx-auto pt-2">
-              ${cfg.nome_completo || 'Assinatura e Carimbo'}<br/>
-              <span class="text-xs text-slate-500">${cfg.crp || ''}</span>
+      const shouldSave = outputMode === 'save_only' || outputMode === 'save_and_print';
+      const shouldPrint = outputMode === 'print_only' || outputMode === 'save_and_print';
+
+      if (shouldSave) {
+        if (!patientId) {
+          return showToast('Selecione um paciente para guardar o documento no prontuário.');
+        }
+        const savedOk = await saveGeneratedCFPDocumentToPatient(patientId, docTitle, docDateISO, bodyText, cfg);
+        if (!savedOk) return;
+        await loadAllData();
+        if (state.selectedPatientId === patientId) {
+          openPatientDetail(patientId);
+        }
+        showToast('Documento guardado no prontuário do paciente!');
+      }
+
+      await recordAuditLog('generate_cfp_document', 'documentos_cfp', patientId, {
+        tipo: type,
+        modo: outputMode,
+        data: docDateISO
+      });
+      setTimeout(() => { loadAuditLogs(); }, 400);
+
+      if (shouldPrint) {
+        document.getElementById('print-area').innerHTML = `
+          <div class="border border-slate-300 rounded-xl p-10 space-y-8">
+  ${buildLetterheadHeaderHTML(cfg)}
+            <h2 class="text-lg font-bold uppercase tracking-wider text-center">${escapeHtml(docTitle)}</h2>
+            <p class="text-sm leading-relaxed whitespace-pre-line text-justify">${escapeHtml(bodyText)}</p>
+            <p class="text-sm text-slate-600 pt-6">Data: ${escapeHtml(fmtDate(docDateISO))}</p>
+            <div class="pt-14 text-center text-sm">
+              <div class="border-t border-slate-400 w-72 mx-auto pt-2">
+                ${escapeHtml(cfg.nome_completo || 'Assinatura e Carimbo')}<br/>
+                <span class="text-xs text-slate-500">${escapeHtml(cfg.crp || '')}</span>
+              </div>
             </div>
           </div>
-        </div>
-      `;
-      recordAuditLog('generate_cfp_document', 'documentos_cfp', document.getElementById('doc-paciente').value || null, {
-        tipo: type,
-        data: document.getElementById('doc-data').value || null
-      });
-      window.print();
-      setTimeout(() => { loadAuditLogs(); }, 400);
+        `;
+        window.print();
+      }
     });
 
     // FINANCEIRO
@@ -4832,17 +5075,109 @@ ${buildLetterheadHeaderHTML(cfg)}
       await loadAllData();
     }
 
-    async function markAsPaid(id) {
-      const forma = prompt('Forma de pagamento (Pix, Transferência, Dinheiro, Cartão):', 'Pix') || 'Pix';
-      const hoje = new Date().toISOString().slice(0, 10);
-      const { error } = await sb.from('financeiro').update({
-        status: 'pago',
-        forma_pagamento: forma,
-        data_pagamento: hoje
-      }).eq('id', id);
-      if (error) return showToast('Erro ao atualizar pagamento.');
-      showToast('Marcado como pago!');
+    function openPaymentBatchModal(financeId, patientId = null) {
+      const anchor = state.finance.find(f => f.id === financeId) || null;
+      const targetPatientId = patientId || anchor?.paciente_id || null;
+      const pat = targetPatientId ? getPatient(targetPatientId) : null;
+
+      // Buscar todos os lançamentos em aberto (não pagos) do paciente (ou do próprio lançamento se não houver paciente)
+      const openItems = state.finance
+        .filter(f => f.status !== 'pago' && (targetPatientId ? f.paciente_id === targetPatientId : f.id === financeId))
+        .sort((a, b) => {
+          const sesA = resolveSessionForFinanceItem(a);
+          const sesB = resolveSessionForFinanceItem(b);
+          const dateA = (sesA ? getLocalDateISOFromTimestamp(sesA.data_hora) : extractDateISOFromDescription(a.descricao)) || a.data_vencimento || '';
+          const dateB = (sesB ? getLocalDateISOFromTimestamp(sesB.data_hora) : extractDateISOFromDescription(b.descricao)) || b.data_vencimento || '';
+          return dateA.localeCompare(dateB);
+        });
+
+      const listEl = document.getElementById('pay-batch-items-list');
+      const infoEl = document.getElementById('pay-batch-patient-info');
+      const dateEl = document.getElementById('pay-batch-date');
+      const methodEl = document.getElementById('pay-batch-method');
+
+      if (infoEl) {
+        infoEl.textContent = pat
+          ? `${pat.nome_completo} • ${openItems.length} sessão(ões) em aberto`
+          : `${openItems.length} lançamento(s) em aberto`;
+      }
+      if (dateEl) {
+        dateEl.value = toLocalDateISO(new Date());
+      }
+      if (methodEl) {
+        methodEl.value = 'Pix';
+      }
+
+      if (!openItems.length) {
+        listEl.innerHTML = '<p class="p-3 text-slate-400">Nenhuma sessão em aberto encontrada para este cliente.</p>';
+      } else {
+        listEl.innerHTML = openItems.map(item => {
+          const ses = resolveSessionForFinanceItem(item);
+          const rawDateISO = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(item.descricao)) || item.data_vencimento || '';
+          const dateBR = rawDateISO ? fmtDate(rawDateISO) : '—';
+          const valNum = Number(item.valor || 0);
+          const isChecked = !financeId || item.id === financeId;
+          return `
+            <label class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 cursor-pointer">
+              <span class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" class="pay-batch-checkbox rounded border-slate-300 text-emerald-600"
+                  value="${escapeAttr(item.id)}" data-value="${valNum}" ${isChecked ? 'checked' : ''} onchange="recalcBatchPaymentTotal()" />
+                <span class="font-bold text-slate-900 whitespace-nowrap">${escapeHtml(dateBR)}</span>
+                <span class="text-slate-600 truncate">${escapeHtml(item.descricao || 'Sessão')}</span>
+              </span>
+              <span class="font-bold text-slate-900 whitespace-nowrap shrink-0">${fmtBRL(valNum)}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      recalcBatchPaymentTotal();
+      openModal('payment-batch-modal');
+    }
+
+    function recalcBatchPaymentTotal() {
+      const checked = Array.from(document.querySelectorAll('.pay-batch-checkbox:checked'));
+      const total = checked.reduce((acc, el) => acc + Number(el.dataset.value || 0), 0);
+      const totalEl = document.getElementById('pay-batch-total');
+      if (totalEl) totalEl.textContent = fmtBRL(total);
+    }
+
+    function toggleSelectAllBatchPayments() {
+      const boxes = Array.from(document.querySelectorAll('.pay-batch-checkbox'));
+      if (!boxes.length) return;
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+      recalcBatchPaymentTotal();
+    }
+
+    document.getElementById('payment-batch-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const selectedIds = Array.from(document.querySelectorAll('.pay-batch-checkbox:checked')).map(el => el.value);
+      if (!selectedIds.length) {
+        return showToast('Selecione ao menos uma sessão para lançar o pagamento.');
+      }
+
+      const dataPagamento = document.getElementById('pay-batch-date')?.value || toLocalDateISO(new Date());
+      const formaPagamento = document.getElementById('pay-batch-method')?.value || 'Pix';
+
+      const { error } = await sb
+        .from('financeiro')
+        .update({
+          status: 'pago',
+          forma_pagamento: formaPagamento,
+          data_pagamento: dataPagamento
+        })
+        .in('id', selectedIds);
+
+      if (error) return showToast('Erro ao lançar pagamento.');
+      closeModal('payment-batch-modal');
+      showToast(`${selectedIds.length} sessão(ões) marcada(s) como paga(s)!`);
       await loadAllData();
+    });
+
+    async function markAsPaid(id) {
+      const item = state.finance.find(f => f.id === id);
+      openPaymentBatchModal(id, item?.paciente_id || null);
     }
 
     function printReceipt(financeId) {
@@ -5144,36 +5479,134 @@ ${buildLetterheadHeaderHTML(cfg)}
         return (a.data_vencimento || '').localeCompare(b.data_vencimento || '');
       });
 
-      const tbody = document.getElementById('finance-tbody');
+      const cardsContainer = document.getElementById('finance-client-cards');
+      if (!cardsContainer) return;
+
       if (!sortedList.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>';
+        cardsContainer.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">Nenhum lançamento encontrado.</div>';
         return;
       }
-      tbody.innerHTML = sortedList.map(f => {
+
+      // Agrupar itens por paciente
+      const groupedMap = new Map();
+      for (const f of sortedList) {
+        const pid = f.paciente_id || 'sem_paciente';
+        const pname = getPatientName(f.paciente_id);
+        const pat = getPatient(f.paciente_id);
+        const ses = resolveSessionForFinanceItem(f);
+        const rawDateISO = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(f.descricao)) || f.data_vencimento || '';
+        const sessionDateBR = rawDateISO ? fmtDate(rawDateISO) : '—';
+        const valNum = Number(f.valor || 0);
         const isVencido = isFinanceItemOverdue(f, todayISO);
-        return `
-        <tr>
-          <td class="py-3 px-4 whitespace-nowrap">${fmtDate(f.data_vencimento)}</td>
-          <td class="py-3 px-4 font-medium text-slate-900">${getPatientName(f.paciente_id)}</td>
-          <td class="py-3 px-4">${escapeHtml(f.descricao)}</td>
-          <td class="py-3 px-4 font-semibold whitespace-nowrap">${fmtBRL(f.valor)}</td>
-          <td class="py-3 px-4">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              f.status === 'pago'
-                ? 'bg-emerald-50 text-emerald-700'
-                : (isVencido ? 'bg-amber-100 text-amber-800' : 'bg-rose-50 text-rose-700')
-            }">
-              ${f.status === 'pago' ? `Pago (${f.forma_pagamento || '—'})` : (isVencido ? 'Vencida' : 'À vencer')}
+        const statusLabel = f.status === 'pago'
+          ? `Pago (${f.forma_pagamento || '—'})`
+          : (isVencido ? 'Vencida' : 'À vencer');
+
+        if (!groupedMap.has(pid)) {
+          groupedMap.set(pid, {
+            groupKey: pid,
+            patientName: pname,
+            color: pat?.cor_agenda || '#a21caf',
+            totalVal: 0,
+            sessionCount: 0,
+            entries: []
+          });
+        }
+        const grp = groupedMap.get(pid);
+        grp.totalVal += valNum;
+        grp.sessionCount += 1;
+        grp.entries.push({
+          id: f.id,
+          dateISO: rawDateISO,
+          dateBR: sessionDateBR,
+          desc: f.descricao || 'Sessão',
+          val: valNum,
+          status: f.status,
+          statusLabel
+        });
+      }
+
+      window._financeGroupsByKey = {};
+      for (const grp of groupedMap.values()) {
+        grp.entries.sort((a, b) => (a.dateISO || '').localeCompare(b.dateISO || ''));
+        window._financeGroupsByKey[grp.groupKey] = grp;
+      }
+
+      cardsContainer.innerHTML = Array.from(groupedMap.values()).map(grp => `
+        <div onclick="openFinanceClientSessionsModal('${escapeAttr(grp.groupKey)}')"
+          class="bg-white rounded-2xl border border-slate-200 hover:border-fuchsia-500 p-5 transition cursor-pointer flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeAttr(grp.color)}"></span>
+              <h3 class="font-bold text-slate-900 text-base truncate">${escapeHtml(grp.patientName)}</h3>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuchsia-50 text-fuchsia-800 whitespace-nowrap shrink-0">
+              ${grp.sessionCount} ${grp.sessionCount === 1 ? 'sessão' : 'sessões'}
             </span>
-          </td>
-          <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-            ${f.status !== 'pago' ? `<button onclick="markAsPaid('${f.id}')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Receber</button>` : ''}
-            <button onclick="printReceipt('${f.id}')" class="text-xs font-semibold text-slate-700 hover:underline cursor-pointer">Recibo / PDF</button>
-            <button onclick="deleteFinanceItem('${f.id}')" class="text-xs font-semibold text-red-600 hover:underline cursor-pointer">Excluir</button>
-          </td>
-        </tr>
-      `;
+          </div>
+          <div class="flex items-baseline justify-between border-t border-slate-100 pt-3">
+            <span class="text-xs text-slate-500">Clique para ver dias e valores</span>
+            <span class="text-lg font-bold text-emerald-700">${fmtBRL(grp.totalVal)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openFinanceClientSessionsModal(groupKey) {
+      const grp = window._financeGroupsByKey?.[groupKey];
+      if (!grp) return;
+
+      const rowsHtml = (grp.entries || []).map(entry => {
+        const badgeClass = entry.status === 'pago'
+          ? 'bg-emerald-50 text-emerald-700'
+          : (entry.statusLabel === 'Vencida' ? 'bg-amber-100 text-amber-800' : 'bg-rose-50 text-rose-700');
+
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-900">${escapeHtml(entry.dateBR)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(entry.statusLabel)}</span>
+              </div>
+              <div class="text-slate-500">${escapeHtml(entry.desc)}</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-slate-900 whitespace-nowrap">${fmtBRL(entry.val)}</span>
+              ${entry.status !== 'pago' ? `<button type="button" onclick="closeModal('finance-client-sessions-modal'); markAsPaid('${escapeAttr(entry.id)}')" class="font-semibold text-emerald-700 hover:underline cursor-pointer">Receber</button>` : ''}
+              <button type="button" onclick="closeModal('finance-client-sessions-modal'); printReceipt('${escapeAttr(entry.id)}')" class="font-semibold text-slate-700 hover:underline cursor-pointer">Recibo</button>
+              <button type="button" onclick="closeModal('finance-client-sessions-modal'); deleteFinanceItem('${escapeAttr(entry.id)}')" class="font-semibold text-red-600 hover:underline cursor-pointer">Excluir</button>
+            </div>
+          </div>
+        `;
       }).join('');
+
+      let modalEl = document.getElementById('finance-client-sessions-modal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.id = 'finance-client-sessions-modal';
+        modalEl.className = 'no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4';
+        modalEl.innerHTML = `
+          <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 id="fin-client-modal-title" class="text-base font-bold text-slate-900"></h3>
+                <p id="fin-client-modal-sub" class="text-xs text-slate-500 mt-0.5"></p>
+              </div>
+              <button type="button" onclick="closeModal('finance-client-sessions-modal')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+            </div>
+            <div id="fin-client-modal-list" class="divide-y divide-slate-100"></div>
+            <div class="flex justify-end pt-2">
+              <button type="button" onclick="closeModal('finance-client-sessions-modal')" class="px-4 py-2 rounded-xl bg-fuchsia-700 text-white text-xs font-semibold cursor-pointer">Fechar</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modalEl);
+      }
+
+      document.getElementById('fin-client-modal-title').textContent = `Sessões — ${grp.patientName}`;
+      document.getElementById('fin-client-modal-sub').textContent = `${grp.sessionCount} ${grp.sessionCount === 1 ? 'sessão' : 'sessões'} • Total: ${fmtBRL(grp.totalVal)}`;
+      document.getElementById('fin-client-modal-list').innerHTML = rowsHtml;
+      openModal('finance-client-sessions-modal');
     }
 
     function exportIRCSV() {
