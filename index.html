@@ -3756,6 +3756,20 @@ function getNFDescriptionConfig() {
     template: cfg.nf_description_template || savedTemplate || DEFAULT_NF_DESC_TEMPLATE
   };
 }
+ function getNFAPIConfig() {
+  const cfg = (typeof state !== 'undefined' && state?.config) ? state.config : {};
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem('anotai_nf_api_config') || '{}') || {};
+  } catch (_e) {}
+
+  return {
+    provider: cfg.nf_api_provider || saved.provider || 'webmania',
+    environment: cfg.nf_api_env || saved.environment || 'homologacao',
+    serviceCode: cfg.nf_api_service_code || saved.serviceCode || '',
+    token: cfg.nf_api_token || saved.token || ''
+  };
+}
     async function applyConfigToUI() {
       const logoResolved = await resolvePractitionerLogoUrl();
       updateLogoPreviewUI(logoResolved || '');
