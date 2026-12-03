@@ -7010,6 +7010,7 @@ ${buildLetterheadHeaderHTML(cfg)}
 
           if (!nfNumber) {
             if (invokeFailed && (apiCfg.token || '').trim()) {
+              const tomadorLabel = fiscal.nf_tomador_nome || pat?.nome_completo || 'Tomador';
               showToast(`Erro na emissão (${tomadorLabel}): ${invokeErrMsg}`);
               continue;
             }
