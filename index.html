@@ -6997,37 +6997,48 @@ ${buildLetterheadHeaderHTML(cfg)}
       return `${parts[0]} ${parts[parts.length - 1]}`;
     }
 
-    function buildNFDescriptionForFinanceItem(finItem, patient) {
+    function singularizeNFDescriptionIfSingle(text, count) {
+      if (count !== 1) return text;
+      return String(text || '')
+        .replace(/\bReferente às sessões de psicoterapia realizadas nos dias\b/gi, 'Referente à sessão de psicoterapia realizada no dia')
+        .replace(/\bReferente as sessoes de psicoterapia realizadas nos dias\b/gi, 'Referente a sessao de psicoterapia realizada no dia')
+        .replace(/\bsessões de psicoterapia realizadas nos dias\b/gi, 'sessão de psicoterapia realizada no dia')
+        .replace(/\bsessões realizadas nos dias\b/gi, 'sessão realizada no dia')
+        .replace(/\bnos dias\b/gi, 'no dia')
+        .replace(/\brealizadas\b/gi, 'realizada');
+    }
+
+    function buildNFDescriptionFromSessions(selectedFinItems, patient) {
       const nfCfg = getNFDescriptionConfig();
       const tpl = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
       const profissional = getPractitionerDisplayNameForNF();
       const crp = (state.config?.crp || document.getElementById('cfg-crp')?.value || '').trim();
       const pacienteNome = patient?.nome_completo || 'Paciente';
 
-      const ses = resolveSessionForFinanceItem(finItem);
-      const allPatSessions = (state.sessions || [])
-        .filter(s => s.paciente_id === finItem.paciente_id && isChargedSessionStatus(s.status))
-        .sort((a, b) => (a.data_hora || '').localeCompare(b.data_hora || ''));
+      const itemsArr = Array.isArray(selectedFinItems) ? selectedFinItems : [selectedFinItems].filter(Boolean);
+      const sessionDatesISO = [];
 
-      const refDateISO = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(finItem.descricao)) || finItem.data_vencimento || toLocalDateISO(new Date());
-      const refYM = refDateISO.slice(0, 7);
+      for (const fItem of itemsArr) {
+        const ses = resolveSessionForFinanceItem(fItem);
+        const iso = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(fItem?.descricao)) || fItem?.data_vencimento || '';
+        if (iso) sessionDatesISO.push(iso);
+      }
 
-      let monthSessions = allPatSessions.filter(s => getLocalDateISOFromTimestamp(s.data_hora).slice(0, 7) === refYM);
-      if (!monthSessions.length && ses) monthSessions = [ses];
+      sessionDatesISO.sort();
+      const uniqueDatesISO = Array.from(new Set(sessionDatesISO));
+      const fallbackDates = uniqueDatesISO.length ? uniqueDatesISO : [toLocalDateISO(new Date())];
+      const effectiveCount = itemsArr.length === 1 ? 1 : fallbackDates.length;
 
-      const sessionDatesISO = monthSessions.length
-        ? monthSessions.map(s => getLocalDateISOFromTimestamp(s.data_hora)).filter(Boolean)
-        : [refDateISO];
-
-      const daysList = sessionDatesISO.map(d => String(Number(d.slice(8, 10))));
+      const daysList = fallbackDates.map(d => String(Number(d.slice(8, 10))));
       const diasText = formatDatesWithAnd(daysList);
-      const datasText = formatDatesWithAnd(sessionDatesISO.map(d => fmtDate(d)));
+      const datasText = formatDatesWithAnd(fallbackDates.map(d => fmtDate(d)));
 
+      const refDateISO = fallbackDates[0] || toLocalDateISO(new Date());
       const dtObj = new Date(`${refDateISO.slice(0, 7)}-15T12:00:00`);
       const mesNome = isNaN(dtObj.getTime()) ? '' : dtObj.toLocaleDateString('pt-BR', { month: 'long' });
       const anoStr = refDateISO.slice(0, 4);
 
-      return tpl
+      const rendered = tpl
         .replace(/\{dias\}/gi, diasText)
         .replace(/\{datas\}/gi, datasText)
         .replace(/\{mes\}/gi, mesNome)
@@ -7035,9 +7046,14 @@ ${buildLetterheadHeaderHTML(cfg)}
         .replace(/\{profissional\}/gi, profissional)
         .replace(/\{crp\}/gi, crp)
         .replace(/\{paciente\}/gi, pacienteNome)
-        .replace(/\{qtd\}/gi, String(sessionDatesISO.length));
+        .replace(/\{qtd\}/gi, String(effectiveCount));
+
+      return singularizeNFDescriptionIfSingle(rendered, effectiveCount);
     }
 
+    function buildNFDescriptionForFinanceItem(finItem, patient) {
+      return buildNFDescriptionFromSessions([finItem], patient);
+    }
 
     // GERADOR DE PDF NATIVO (SEM DEPENDÊNCIA EXTERNA) PARA COMPROVANTE DE NFS-e
     function buildSimpleNFSePdfBlob({ numero, ambiente, provedor, status, tomadorNome, tomadorDoc, valorFmt, descricao, pdfUrl, xmlUrl }) {
@@ -7120,32 +7136,74 @@ ${buildLetterheadHeaderHTML(cfg)}
       const btn = document.getElementById('btn-emit-nf-batch');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Processando lote...';
+        btn.textContent = 'Emitindo nota...';
       }
 
       let processed = 0;
+      let lastApiErrorMsg = '';
       try {
-        for (const fid of financeIds) {
-          const finItem = state.finance.find(f => f.id === fid);
-          if (!finItem) continue;
-          const pat = getPatient(finItem.paciente_id);
+        const selectedItems = (financeIds || [])
+          .map(fid => state.finance.find(f => f.id === fid))
+          .filter(Boolean);
+
+        if (!selectedItems.length) {
+          showToast('Nenhum lançamento selecionado para emissão.');
+          return;
+        }
+
+        // Agrupa por paciente para emitir 1 nota consolidada com todas as sessões selecionadas daquele paciente
+        const byPatient = new Map();
+        for (const item of selectedItems) {
+          const pid = item.paciente_id || 'sem_paciente';
+          if (!byPatient.has(pid)) byPatient.set(pid, []);
+          byPatient.get(pid).push(item);
+        }
+
+        for (const [pid, patientFinItems] of byPatient.entries()) {
+          const pat = getPatient(pid);
           const fiscal = getPatientFiscalData(pat);
           const check = evaluateFiscalReadiness(fiscal);
-          if (!check.ready) continue;
+          const tomadorLabel = fiscal.nf_tomador_nome || pat?.nome_completo || 'Tomador';
 
-          const nfDescricao = buildNFDescriptionForFinanceItem(finItem, pat);
+          if (!check.ready) {
+            showToast(`Pendências fiscais para ${tomadorLabel}: ${check.missing.join(', ')}.`);
+            continue;
+          }
+
+          // Ordena cronologicamente as sessões selecionadas
+          const orderedItems = [...patientFinItems].sort((a, b) => {
+            const sesA = resolveSessionForFinanceItem(a);
+            const sesB = resolveSessionForFinanceItem(b);
+            const dateA = (sesA ? getLocalDateISOFromTimestamp(sesA.data_hora) : extractDateISOFromDescription(a.descricao)) || a.data_vencimento || '';
+            const dateB = (sesB ? getLocalDateISOFromTimestamp(sesB.data_hora) : extractDateISOFromDescription(b.descricao)) || b.data_vencimento || '';
+            return dateA.localeCompare(dateB);
+          });
+
+          const totalValor = orderedItems.reduce((acc, it) => acc + Number(it.valor || 0), 0);
+          const nfDescricao = buildNFDescriptionFromSessions(orderedItems, pat);
+          const sessionDatesBR = orderedItems.map(it => {
+            const ses = resolveSessionForFinanceItem(it);
+            const iso = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(it.descricao)) || it.data_vencimento || '';
+            return iso ? fmtDate(iso) : '—';
+          });
+          const consolidatedDescResumo = orderedItems.length === 1
+            ? (orderedItems[0].descricao || `Sessão (${sessionDatesBR[0]})`)
+            : `${orderedItems.length} sessões (${sessionDatesBR.join(', ')})`;
+
           const apiCfg = getNFAPIConfig();
+          const primaryItem = orderedItems[0];
           const payload = {
             provider,
             environment: apiCfg.environment || 'homologacao',
             serviceCode: apiCfg.serviceCode || '',
             apiToken: apiCfg.token || '',
-            financeId: finItem.id,
+            financeId: primaryItem.id,
+            financeIds: orderedItems.map(x => x.id),
             patientId: pat?.id || null,
-            valor: Number(finItem.valor || 0),
+            valor: Number(totalValor.toFixed(2)),
             descricao: nfDescricao,
-            descricaoLancamento: finItem.descricao || 'Atendimento psicológico',
-            dataVencimento: finItem.data_vencimento || null,
+            descricaoLancamento: consolidatedDescResumo,
+            dataVencimento: primaryItem.data_vencimento || null,
             tomador: fiscal
           };
 
@@ -7160,9 +7218,11 @@ ${buildLetterheadHeaderHTML(cfg)}
             if (error) {
               invokeFailed = true;
               invokeErrMsg = error.message || 'Falha ao chamar emit-nfse';
+              lastApiErrorMsg = invokeErrMsg;
             } else if (data && data.ok === false) {
               invokeFailed = true;
               invokeErrMsg = data.error || 'A API fiscal recusou a emissão';
+              lastApiErrorMsg = invokeErrMsg;
             } else if (data) {
               nfNumber = String(data.numero || data.nfse_numero || data.id || '');
               nfPdfUrl = String(data.pdf_url || '');
@@ -7176,7 +7236,6 @@ ${buildLetterheadHeaderHTML(cfg)}
 
           if (!nfNumber) {
             if (invokeFailed && (apiCfg.token || '').trim()) {
-              const tomadorLabel = fiscal.nf_tomador_nome || pat?.nome_completo || 'Tomador';
               showToast(`Erro na emissão (${tomadorLabel}): ${invokeErrMsg}`);
               continue;
             }
@@ -7184,7 +7243,7 @@ ${buildLetterheadHeaderHTML(cfg)}
             nfStatus = nfStatus || 'simulado_sem_edge_function';
           }
 
-          saveEmittedNFRecord(finItem.id, {
+          const nfRecord = {
             numero: nfNumber,
             provider,
             environment: payload.environment,
@@ -7193,8 +7252,15 @@ ${buildLetterheadHeaderHTML(cfg)}
             xmlUrl: nfXmlUrl,
             emittedAt: new Date().toISOString(),
             tomadorNome: fiscal.nf_tomador_nome,
-            tomadorDoc: fiscal.nf_tomador_doc
-          });
+            tomadorDoc: fiscal.nf_tomador_doc,
+            totalValor,
+            sessionsCount: orderedItems.length
+          };
+
+          // Vincula o mesmo número da NF única consolidada a todas as cobranças incluídas nela
+          for (const it of orderedItems) {
+            saveEmittedNFRecord(it.id, nfRecord);
+          }
 
           if (pat?.id && currentUser?.id) {
             try {
@@ -7219,7 +7285,7 @@ ${buildLetterheadHeaderHTML(cfg)}
                   status: nfStatus || 'emitida',
                   tomadorNome: fiscal.nf_tomador_nome,
                   tomadorDoc: fiscal.nf_tomador_doc,
-                  valorFmt: fmtBRL(finItem.valor),
+                  valorFmt: fmtBRL(totalValor),
                   descricao: nfDescricao,
                   pdfUrl: nfPdfUrl,
                   xmlUrl: nfXmlUrl
@@ -7228,10 +7294,12 @@ ${buildLetterheadHeaderHTML(cfg)}
               const nfFileName = `NFSe_${cleanNum}_${toLocalDateISO(new Date())}.pdf`;
               const nfStoragePath = `${currentUser.id}/${pat.id}/${Date.now()}_${nfFileName}`;
               const { error: upNfErr } = await sb.storage.from('prontuarios-anexos').upload(nfStoragePath, pdfBlob, { contentType: 'application/pdf' });
+              const refTag = orderedItems.map(x => `[REF:${x.id}]`).join('');
+              const qtdLabel = orderedItems.length > 1 ? ` • ${orderedItems.length} sessões` : '';
               await sb.from('anexos_paciente').insert({
                 user_id: currentUser.id,
                 paciente_id: pat.id,
-                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(finItem.valor)}) [REF:${finItem.id}].pdf`,
+                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(totalValor)}${qtdLabel}) ${refTag}.pdf`,
                 caminho_storage: !upNfErr ? nfStoragePath : (nfPdfUrl || nfStoragePath),
                 categoria: 'Nota Fiscal (NFS-e)'
               });
@@ -7247,9 +7315,11 @@ ${buildLetterheadHeaderHTML(cfg)}
       }
 
       if (processed > 0) {
-        showToast(`${processed} nota(s) processada(s) e salva(s) nos documentos do cliente!`);
+        showToast(`${processed} nota(s) consolidada(s) emitida(s) e salva(s) nos documentos do cliente!`);
         await loadAllData();
         if (state.selectedPatientId) renderAttachments(state.selectedPatientId);
+      } else if (lastApiErrorMsg) {
+        showToast(`Falha na emissão: ${lastApiErrorMsg}`);
       } else {
         showToast('Nenhuma nota pôde ser emitida (verifique pendências cadastrais do tomador).');
       }
