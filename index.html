@@ -3275,6 +3275,7 @@
         return f;
       });
       state.attachments = attRes.data || [];
+      loadFiscalSyncFromCloud();
       try { await loadPersonalEventsFromSupabase(); } catch (_e) {}
       try { await loadPreRegistrations(); } catch (_e) {}
       await applyConfigToUI();
@@ -4256,6 +4257,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
       }
       if (savedPatientId) {
         savePatientFiscalRecord(savedPatientId, collectModalFiscalData());
+        await saveFiscalSyncToCloud();
       }
       closeModal('patient-modal');
       showToast('Paciente salvo!');
@@ -4656,7 +4658,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
     function renderAttachments(patientId) {
       const catFilter = document.getElementById('att-filter-category')?.value || 'todos';
       const list = state.attachments
-        .filter(a => a.paciente_id === patientId && (catFilter === 'todos' || a.categoria === catFilter))
+        .filter(a => a.paciente_id === patientId && a.categoria !== 'Config Fiscal Sync' && (catFilter === 'todos' || a.categoria === catFilter))
         .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       const el = document.getElementById('detail-attachments');
       el.innerHTML = !list.length
@@ -4664,14 +4666,16 @@ function sendSelectedGeneratedChargesWhatsApp() {
         : list.map(a => {
           const dtLabel = a.created_at ? fmtDateTime(a.created_at) : '';
           const isExternalUrl = /^https?:\/\//i.test(a.caminho_storage || '');
+          const isPdfDoc = /\.pdf(\?|$)/i.test(a.nome_arquivo || '') || /\.pdf(\?|$)/i.test(a.caminho_storage || '') || a.categoria === 'Nota Fiscal (NFS-e)';
+          const openLabel = isPdfDoc ? 'Visualizar PDF' : 'Abrir / Baixar';
           const openBtn = isExternalUrl
-            ? `<a href="${escapeAttr(a.caminho_storage)}" target="_blank" rel="noopener" class="text-fuchsia-700 font-semibold hover:underline">Abrir / Baixar</a>`
-            : `<button onclick="downloadAttachment('${escapeAttr(a.caminho_storage)}')" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">Abrir / Baixar</button>`;
+            ? `<a href="${escapeAttr(a.caminho_storage)}" target="_blank" rel="noopener" class="text-fuchsia-700 font-semibold hover:underline">${openLabel}</a>`
+            : `<button onclick="downloadAttachment('${escapeAttr(a.caminho_storage)}')" class="text-fuchsia-700 font-semibold hover:underline cursor-pointer">${openLabel}</button>`;
           return `
           <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold mr-2">${escapeHtml(a.categoria)}</span>
-              <span class="font-medium text-slate-800">${escapeHtml(a.nome_arquivo)}</span>
+              <span class="font-medium text-slate-800">${escapeHtml(String(a.nome_arquivo || '').replace(/\s*\[REF:[^\]]+\]/g, ''))}</span>
               ${dtLabel ? `<span class="text-[11px] text-slate-400 ml-2">(${escapeHtml(dtLabel)})</span>` : ''}
             </div>
             <div class="space-x-3 shrink-0">
@@ -6601,13 +6605,98 @@ ${buildLetterheadHeaderHTML(cfg)}
       } catch (_e) {}
     }
 
+
+    async function saveFiscalSyncToCloud() {
+      if (!currentUser?.id) return;
+      try {
+        const payloadObj = {
+          api: getNFAPIConfig(),
+          desc: getNFDescriptionConfig(),
+          tomadores: getPatientFiscalMap()
+        };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj))));
+        const existing = (state.attachments || []).find(a => a.categoria === 'Config Fiscal Sync');
+        const targetPatientId = state.patients?.[0]?.id || null;
+        if (!targetPatientId) return;
+        const fileName = `FISCAL_SYNC_${encoded.slice(0, 1800)}`;
+        if (existing?.id) {
+          await sb.from('anexos_paciente').update({ nome_arquivo: fileName }).eq('id', existing.id);
+        } else {
+          await sb.from('anexos_paciente').insert({
+            user_id: currentUser.id,
+            paciente_id: targetPatientId,
+            nome_arquivo: fileName,
+            caminho_storage: 'sync://fiscal-config',
+            categoria: 'Config Fiscal Sync'
+          });
+        }
+      } catch (_e) {}
+    }
+
+    function loadFiscalSyncFromCloud() {
+      try {
+        const syncRow = (state.attachments || []).find(a => a.categoria === 'Config Fiscal Sync' && String(a.nome_arquivo || '').startsWith('FISCAL_SYNC_'));
+        if (!syncRow) return;
+        const rawB64 = String(syncRow.nome_arquivo || '').replace(/^FISCAL_SYNC_/, '');
+        const jsonStr = decodeURIComponent(escape(atob(rawB64)));
+        const parsed = JSON.parse(jsonStr);
+        if (parsed?.api && typeof parsed.api === 'object') {
+          localStorage.setItem(NF_API_CONFIG_KEY, JSON.stringify(parsed.api));
+        }
+        if (parsed?.desc && typeof parsed.desc === 'object') {
+          localStorage.setItem(NF_DESC_CONFIG_KEY, JSON.stringify(parsed.desc));
+        }
+        if (parsed?.tomadores && typeof parsed.tomadores === 'object') {
+          localStorage.setItem(PATIENT_FISCAL_STORAGE_KEY, JSON.stringify(parsed.tomadores));
+        }
+      } catch (_e) {}
+    }
+
     function getEmittedNFMap() {
+      let localMap = {};
       try {
         const parsed = JSON.parse(localStorage.getItem(EMITTED_NF_STORAGE_KEY) || '{}');
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch (_e) {
-        return {};
-      }
+        if (parsed && typeof parsed === 'object') localMap = { ...parsed };
+      } catch (_e) {}
+
+      // Reconstruir a partir dos anexos de NFS-e salvos no Supabase para sincronizar entre dispositivos
+      try {
+        const nfAtts = (state.attachments || [])
+          .filter(a => a.categoria === 'Nota Fiscal (NFS-e)')
+          .sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+
+        const usedAttIds = new Set();
+        for (const [fid, info] of Object.entries(localMap)) {
+          if (!info?.numero) continue;
+          const finObj = (state.finance || []).find(x => x.id === fid);
+          const found = nfAtts.find(a => !usedAttIds.has(a.id) && (!finObj || a.paciente_id === finObj.paciente_id) && String(a.nome_arquivo || '').includes(String(info.numero)));
+          if (found) usedAttIds.add(found.id);
+        }
+
+        const sortedFin = [...(state.finance || [])].sort((a, b) => (a.created_at || a.data_vencimento || '').localeCompare(b.created_at || b.data_vencimento || ''));
+        for (const f of sortedFin) {
+          if (localMap[f.id]) continue;
+          const refMatch = nfAtts.find(a => !usedAttIds.has(a.id) && String(a.nome_arquivo || '').includes(`[REF:${f.id}]`));
+          const matchAtt = refMatch || nfAtts.find(a => {
+            if (usedAttIds.has(a.id) || a.paciente_id !== f.paciente_id) return false;
+            const numMatch = String(a.nome_arquivo || '').match(/NFS-e\s+([^\s(]+)/i);
+            return Boolean(numMatch && numMatch[1]);
+          });
+          if (matchAtt) {
+            usedAttIds.add(matchAtt.id);
+            const numMatch = String(matchAtt.nome_arquivo || '').match(/NFS-e\s+([^\s(]+)/i);
+            if (numMatch && numMatch[1]) {
+              localMap[f.id] = {
+                numero: numMatch[1],
+                emittedAt: matchAtt.created_at || new Date().toISOString(),
+                syncedFromAttachments: true
+              };
+            }
+          }
+        }
+      } catch (_e) {}
+
+      return localMap;
     }
 
     function saveEmittedNFRecord(financeId, info) {
@@ -6949,6 +7038,83 @@ ${buildLetterheadHeaderHTML(cfg)}
         .replace(/\{qtd\}/gi, String(sessionDatesISO.length));
     }
 
+
+    // GERADOR DE PDF NATIVO (SEM DEPENDÊNCIA EXTERNA) PARA COMPROVANTE DE NFS-e
+    function buildSimpleNFSePdfBlob({ numero, ambiente, provedor, status, tomadorNome, tomadorDoc, valorFmt, descricao, pdfUrl, xmlUrl }) {
+      const sanitizePdfText = (txt) => {
+        return String(txt || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^\x20-\x7E]/g, ' ')
+          .replace(/\\/g, '\\\\')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)');
+      };
+
+      const wrapText = (str, maxChars = 76) => {
+        const words = sanitizePdfText(str).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        for (const w of words) {
+          const candidate = line ? `${line} ${w}` : w;
+          if (candidate.length > maxChars) {
+            if (line) lines.push(line);
+            line = w;
+          } else {
+            line = candidate;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      };
+
+      const contentLines = [];
+      let y = 760;
+      const addLine = (text, size = 11, gap = 18) => {
+        contentLines.push(`BT /F1 ${size} Tf 50 ${y} Td (${sanitizePdfText(text)}) Tj ET`);
+        y -= gap;
+      };
+
+      addLine(`COMPROVANTE DE EMISSAO - NFS-e ${numero}`, 15, 24);
+      addLine(`Ambiente: ${ambiente || '-'}  |  Provedor: ${provedor || '-'}  |  Status: ${status || 'emitida'}`, 10, 22);
+      addLine(`Tomador: ${tomadorNome || '-'} (${tomadorDoc || '-'})`, 11, 18);
+      addLine(`Valor: ${valorFmt || 'R$ 0,00'}`, 11, 20);
+      addLine(`Discriminacao do Servico:`, 11, 16);
+      for (const wrapped of wrapText(descricao || 'Atendimento psicologico', 78)) {
+        addLine(wrapped, 10, 15);
+      }
+      if (pdfUrl) {
+        y -= 6;
+        addLine(`Link oficial PDF: ${pdfUrl}`, 9, 15);
+      }
+      if (xmlUrl) {
+        addLine(`Link XML: ${xmlUrl}`, 9, 15);
+      }
+
+      const streamData = contentLines.join('\n');
+      const objects = [];
+      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj');
+      objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj');
+      objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj');
+      objects.push(`4 0 obj\n<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream\nendobj`);
+      objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj');
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      for (const obj of objects) {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      }
+      const xrefStart = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
     async function emitNFBatchByIds(financeIds) {
       const provider = document.getElementById('fin-nf-provider')?.value || 'focus_nfe';
       const btn = document.getElementById('btn-emit-nf-batch');
@@ -7033,15 +7199,39 @@ ${buildLetterheadHeaderHTML(cfg)}
           if (pat?.id && currentUser?.id) {
             try {
               const cleanNum = String(nfNumber).replace(/[^a-zA-Z0-9_-]/g, '_');
-              const nfHtml = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>NFS-e ${escapeHtml(nfNumber)}</title><style>body{font-family:Inter,system-ui,-apple-system,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;color:#0f172a;line-height:1.6}h1{font-size:20px;margin-bottom:6px}.meta{color:#475569;font-size:14px}.box{border:1px solid #cbd5e1;border-radius:12px;padding:20px;margin-top:16px;background:#f8fafc}</style></head><body><h1>Comprovante de Emissão — NFS-e ${escapeHtml(nfNumber)}</h1><p class="meta"><strong>Ambiente:</strong> ${escapeHtml(payload.environment)} &bull; <strong>Provedor:</strong> ${escapeHtml(provider)} &bull; <strong>Status:</strong> ${escapeHtml(nfStatus || 'emitida')}</p><div class="box"><p><strong>Tomador:</strong> ${escapeHtml(fiscal.nf_tomador_nome)} (${escapeHtml(fiscal.nf_tomador_doc)})</p><p><strong>Valor:</strong> ${escapeHtml(fmtBRL(finItem.valor))}</p><p><strong>Discriminação:</strong> ${escapeHtml(nfDescricao)}</p>${nfPdfUrl ? `<p><a href="${escapeAttr(nfPdfUrl)}" target="_blank" rel="noopener">Abrir PDF oficial da NFS-e</a></p>` : ''}${nfXmlUrl ? `<p><a href="${escapeAttr(nfXmlUrl)}" target="_blank" rel="noopener">Baixar XML da NFS-e</a></p>` : ''}</div></body></html>`;
-              const nfBlob = new Blob([nfHtml], { type: 'text/html;charset=utf-8' });
-              const nfFileName = `NFSe_${cleanNum}_${toLocalDateISO(new Date())}.html`;
+              let pdfBlob = null;
+              if (nfPdfUrl) {
+                try {
+                  const pdfRes = await fetch(nfPdfUrl);
+                  if (pdfRes.ok) {
+                    const arrBuf = await pdfRes.arrayBuffer();
+                    if (arrBuf.byteLength > 100) {
+                      pdfBlob = new Blob([arrBuf], { type: 'application/pdf' });
+                    }
+                  }
+                } catch (_fetchErr) {}
+              }
+              if (!pdfBlob) {
+                pdfBlob = buildSimpleNFSePdfBlob({
+                  numero: nfNumber,
+                  ambiente: payload.environment,
+                  provedor: provider,
+                  status: nfStatus || 'emitida',
+                  tomadorNome: fiscal.nf_tomador_nome,
+                  tomadorDoc: fiscal.nf_tomador_doc,
+                  valorFmt: fmtBRL(finItem.valor),
+                  descricao: nfDescricao,
+                  pdfUrl: nfPdfUrl,
+                  xmlUrl: nfXmlUrl
+                });
+              }
+              const nfFileName = `NFSe_${cleanNum}_${toLocalDateISO(new Date())}.pdf`;
               const nfStoragePath = `${currentUser.id}/${pat.id}/${Date.now()}_${nfFileName}`;
-              const { error: upNfErr } = await sb.storage.from('prontuarios-anexos').upload(nfStoragePath, nfBlob, { contentType: 'text/html' });
+              const { error: upNfErr } = await sb.storage.from('prontuarios-anexos').upload(nfStoragePath, pdfBlob, { contentType: 'application/pdf' });
               await sb.from('anexos_paciente').insert({
                 user_id: currentUser.id,
                 paciente_id: pat.id,
-                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(finItem.valor)})`,
+                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(finItem.valor)}) [REF:${finItem.id}].pdf`,
                 caminho_storage: !upNfErr ? nfStoragePath : (nfPdfUrl || nfStoragePath),
                 categoria: 'Nota Fiscal (NFS-e)'
               });
@@ -7164,6 +7354,7 @@ ${buildLetterheadHeaderHTML(cfg)}
         console.error('Erro ao salvar configuracoes_profissional:', saveErr);
         return showToast(`Erro ao salvar configurações (${saveErr.message || saveErr.code || 'verifique o banco'}).`);
       }
+      await saveFiscalSyncToCloud();
       showToast('Configurações salvas!');
       await loadAllData();
       resetInactivityTimer();
