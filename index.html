@@ -3739,7 +3739,23 @@
         </div>
       `;
     }
+const DEFAULT_NF_DESC_TEMPLATE =
+  'Atendimento psicológico ({dias}) referente a {mes}/{ano} — {profissional} ({crp})';
 
+function getNFDescriptionConfig() {
+  const cfg = (typeof state !== 'undefined' && state?.config) ? state.config : {};
+  let savedTemplate = '';
+  let savedNomeChamada = '';
+  try {
+    savedTemplate = localStorage.getItem('anotai_nf_description_template') || '';
+    savedNomeChamada = localStorage.getItem('anotai_nf_nome_chamada') || '';
+  } catch (_e) {}
+
+  return {
+    nomeChamada: cfg.nf_nome_chamada || savedNomeChamada || '',
+    template: cfg.nf_description_template || savedTemplate || DEFAULT_NF_DESC_TEMPLATE
+  };
+}
     async function applyConfigToUI() {
       const logoResolved = await resolvePractitionerLogoUrl();
       updateLogoPreviewUI(logoResolved || '');
