@@ -7008,6 +7008,36 @@ ${buildLetterheadHeaderHTML(cfg)}
         .replace(/\brealizadas\b/gi, 'realizada');
     }
 
+    function applyThirdPartyRecipientToDescription(text, patient, effectiveCount) {
+      const pacienteNome = (patient?.nome_completo || '').trim();
+      if (!pacienteNome) return text;
+
+      const fiscal = getPatientFiscalData(patient);
+      const tomadorNome = (fiscal?.nf_tomador_nome || '').trim();
+      const normPat = pacienteNome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const normTom = tomadorNome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+      const isThirdParty = fiscal?.nf_tomador_tipo === 'responsavel' ||
+        fiscal?.nf_tomador_tipo === 'outro' ||
+        (tomadorNome && normTom && normTom !== normPat);
+
+      if (!isThirdParty) return text;
+
+      const prefixPlural = `Referente às sessões de psicoterapia de ${pacienteNome} realizadas`;
+      const prefixSingular = `Referente à sessão de psicoterapia de ${pacienteNome} realizada`;
+      const targetPrefix = effectiveCount === 1 ? prefixSingular : prefixPlural;
+
+      let out = String(text || '');
+      if (/^Referente à(?:s)? sess(?:ão|ões) de psicoterapia realizadas?/i.test(out)) {
+        out = out.replace(/^Referente à(?:s)? sess(?:ão|ões) de psicoterapia realizadas?/i, targetPrefix);
+      } else if (/^Referente a(?:s)? sess(?:ao|oes) de psicoterapia realizadas?/i.test(out)) {
+        out = out.replace(/^Referente a(?:s)? sess(?:ao|oes) de psicoterapia realizadas?/i, targetPrefix);
+      } else {
+        out = `${targetPrefix} — ${out}`;
+      }
+      return out;
+    }
+
     function buildNFDescriptionFromSessions(selectedFinItems, patient) {
       const nfCfg = getNFDescriptionConfig();
       const tpl = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
@@ -7048,7 +7078,8 @@ ${buildLetterheadHeaderHTML(cfg)}
         .replace(/\{paciente\}/gi, pacienteNome)
         .replace(/\{qtd\}/gi, String(effectiveCount));
 
-      return singularizeNFDescriptionIfSingle(rendered, effectiveCount);
+      const singularized = singularizeNFDescriptionIfSingle(rendered, effectiveCount);
+      return applyThirdPartyRecipientToDescription(singularized, patient, effectiveCount);
     }
 
     function buildNFDescriptionForFinanceItem(finItem, patient) {
