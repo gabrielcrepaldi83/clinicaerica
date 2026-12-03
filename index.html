@@ -7412,7 +7412,55 @@ ${buildLetterheadHeaderHTML(cfg)}
         labelEl.className = 'font-semibold text-amber-800';
       }
     }
+function buildNFDescriptionForFinanceItem(item, sessionsList = [], patient = null) {
+  const nfCfg = typeof getNFDescriptionConfig === 'function'
+    ? getNFDescriptionConfig()
+    : { nomeChamada: '', template: DEFAULT_NF_DESC_TEMPLATE };
 
+  const cfg = (typeof state !== 'undefined' && state?.config) ? state.config : {};
+  const pat = patient || (typeof getPatient === 'function' ? getPatient(item?.paciente_id) : null);
+
+  const fullProfName = (nfCfg.nomeChamada || cfg.nome_completo || 'Psicóloga').trim();
+  const nameParts = fullProfName.split(/\s+/).filter(Boolean);
+  const shortProfName = nfCfg.nomeChamada
+    ? fullProfName
+    : (nameParts.length > 1 ? `${nameParts[0]} ${nameParts[nameParts.length - 1]}` : fullProfName);
+
+  const crpStr = (cfg.crp || '').trim();
+  const patName = (pat?.nome_completo || 'Paciente').trim();
+
+  const relatedSessions = Array.isArray(sessionsList) && sessionsList.length
+    ? sessionsList
+    : (item?.sessao_id && typeof state !== 'undefined' ? state.sessions.filter(s => s.id === item.sessao_id) : []);
+
+  const datesISO = relatedSessions
+    .map(s => (s.data_hora || '').slice(0, 10))
+    .filter(Boolean)
+    .sort();
+
+  const refDateISO = datesISO[0] || item?.data_vencimento || new Date().toISOString().slice(0, 10);
+  const dtObj = new Date(refDateISO + 'T12:00:00');
+  const mesNum = String(dtObj.getMonth() + 1).padStart(2, '0');
+  const anoStr = String(dtObj.getFullYear());
+
+  const daysList = datesISO.map(d => d.slice(8, 10));
+  const datesBR = datesISO.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`);
+
+  const diasStr = daysList.length ? daysList.join(', ') : refDateISO.slice(8, 10);
+  const datasStr = datesBR.length ? datesBR.join(', ') : fmtDate(refDateISO);
+  const qtdNum = datesISO.length || 1;
+
+  return (nfCfg.template || DEFAULT_NF_DESC_TEMPLATE)
+    .replace(/\{dias\}/gi, diasStr)
+    .replace(/\{datas\}/gi, datasStr)
+    .replace(/\{mes\}/gi, mesNum)
+    .replace(/\{ano\}/gi, anoStr)
+    .replace(/\{profissional\}/gi, shortProfName)
+    .replace(/\{crp\}/gi, crpStr)
+    .replace(/\{paciente\}/gi, patName)
+    .replace(/\{qtd\}/gi, String(qtdNum));
+}
+    
     function renderNFBatchQueue(filteredItems) {
       const listEl = document.getElementById('fin-nf-batch-list');
       const readyBadge = document.getElementById('fin-nf-ready-badge');
