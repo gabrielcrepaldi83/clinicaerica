@@ -3770,6 +3770,119 @@ function getNFDescriptionConfig() {
     token: cfg.nf_api_token || saved.token || ''
   };
 }
+let loadedFiscalCredentialMeta = {
+  provider: 'webmania',
+  environment: 'homologacao',
+  serviceCode: '',
+  hasToken: false,
+  tokenLast4: null
+};
+
+async function loadFiscalCredentialMeta() {
+  if (!currentUser?.id) return loadedFiscalCredentialMeta;
+  const { data } = await sb
+    .from('fiscal_credentials')
+    .select('provider, environment, service_code, token_last4')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  loadedFiscalCredentialMeta = {
+    provider: data?.provider || 'webmania',
+    environment: data?.environment === 'producao' ? 'producao' : 'homologacao',
+    serviceCode: data?.service_code || '',
+    hasToken: Boolean(data?.token_last4),
+    tokenLast4: data?.token_last4 || null
+  };
+  return loadedFiscalCredentialMeta;
+}
+
+function getNFAPIConfig() {
+  return {
+    provider: loadedFiscalCredentialMeta.provider || 'webmania',
+    environment: loadedFiscalCredentialMeta.environment || 'homologacao',
+    serviceCode: loadedFiscalCredentialMeta.serviceCode || '',
+    hasToken: Boolean(loadedFiscalCredentialMeta.hasToken),
+    tokenLast4: loadedFiscalCredentialMeta.tokenLast4 || null
+  };
+}
+
+function refreshFiscalTokenBadgeUI() {
+  const badge = document.getElementById('cfg-nf-token-badge');
+  const input = document.getElementById('cfg-nf-api-token');
+  if (!badge) return;
+  if (loadedFiscalCredentialMeta.hasToken && loadedFiscalCredentialMeta.tokenLast4) {
+    badge.textContent = `Token configurado (••••${loadedFiscalCredentialMeta.tokenLast4})`;
+    badge.className = 'font-semibold text-emerald-700';
+    if (input) input.placeholder = 'Deixe em branco para manter ou digite um novo token para substituir';
+  } else {
+    badge.textContent = 'Nenhum token salvo no Vault.';
+    badge.className = 'font-semibold text-slate-600';
+    if (input) input.placeholder = 'Cole aqui o token da sua conta na API fiscal';
+  }
+}
+
+function prepareReplaceFiscalToken() {
+  const input = document.getElementById('cfg-nf-api-token');
+  if (!input) return;
+  input.value = '';
+  input.focus();
+  showToast('Digite o novo token e clique em "Salvar Configurações" para substituir.');
+}
+
+async function clearSavedFiscalToken() {
+  if (!currentUser?.id) return;
+  const { data, error } = await sb.functions.invoke('save-fiscal-token', {
+    body: { action: 'clear' }
+  });
+  if (error || !data?.ok) {
+    return showToast('Não foi possível remover o token no Vault.');
+  }
+  loadedFiscalCredentialMeta.hasToken = false;
+  loadedFiscalCredentialMeta.tokenLast4 = null;
+  const input = document.getElementById('cfg-nf-api-token');
+  if (input) input.value = '';
+  refreshFiscalTokenBadgeUI();
+  showToast('Token fiscal removido do Vault.');
+}
+
+async function persistFiscalSettingsToVault() {
+  const provider = document.getElementById('cfg-nf-api-provider')?.value || 'webmania';
+  const environment = document.getElementById('cfg-nf-api-env')?.value === 'producao' ? 'producao' : 'homologacao';
+  const serviceCode = document.getElementById('cfg-nf-api-service-code')?.value?.trim() || '';
+  const tokenInput = document.getElementById('cfg-nf-api-token');
+  const typedToken = (tokenInput?.value || '').trim();
+
+  const { data, error } = await sb.functions.invoke('save-fiscal-token', {
+    body: {
+      action: 'save',
+      provider,
+      environment,
+      serviceCode,
+      token: typedToken
+    }
+  });
+
+  if (error || !data?.ok) {
+    showToast('Erro ao salvar credenciais fiscais no Vault.');
+    return false;
+  }
+
+  loadedFiscalCredentialMeta = {
+    provider: data.provider || provider,
+    environment: data.environment || environment,
+    serviceCode: data.serviceCode || serviceCode,
+    hasToken: Boolean(data.hasToken),
+    tokenLast4: data.tokenLast4 || null
+  };
+  if (tokenInput) tokenInput.value = '';
+  refreshFiscalTokenBadgeUI();
+  return true;
+}
+
+function isSimulatedNFResponse(resp) {
+  return Boolean(resp?.simulated === true || resp?.noFiscalValue === true);
+}
+    
     async function applyConfigToUI() {
       const logoResolved = await resolvePractitionerLogoUrl();
       updateLogoPreviewUI(logoResolved || '');
