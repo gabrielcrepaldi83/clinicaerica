@@ -428,6 +428,10 @@
                 <p class="text-xs font-semibold text-slate-500">Recebido no Mês</p>
                 <p id="kpi-recebido-mes" class="text-lg font-bold text-emerald-700 mt-1">R$ 0,00</p>
               </div>
+              <div class="col-span-2 bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <p class="text-xs font-semibold text-slate-500">Resultado do Mês (Receitas − Despesas)</p>
+                <p id="kpi-resultado-mes" class="text-lg font-bold text-slate-900 mt-0.5">R$ 0,00</p>
+              </div>
             </div>
           </div>
         </div>
@@ -597,6 +601,29 @@
           <div id="pre-registrations-list" class="divide-y divide-amber-200/80 text-xs text-slate-800"></div>
         </div>
 
+        <!-- ANÁLISE DO VALOR DAS SESSÕES (MÉDIA E FAIXAS VERDE / AMARELO / VERMELHO) -->
+        <div id="patients-session-avg-box" class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Análise do Valor das Sessões</p>
+            <div class="flex flex-wrap items-baseline gap-2">
+              <span class="text-sm text-slate-600">Preço médio:</span>
+              <span id="patients-session-avg-value" class="text-xl font-bold text-slate-900">R$ 0,00</span>
+              <span id="patients-session-avg-sub" class="text-xs text-slate-500"></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ● Média ou acima
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              ● Até 10% abaixo
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+              ● Mais de 10% abaixo
+            </span>
+          </div>
+        </div>
+
         <div id="patients-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
         <!-- FICHA DETALHADA DO PACIENTE -->
@@ -663,15 +690,29 @@
             <div class="h-48"><canvas id="instrument-chart"></canvas></div>
           </div>
 
-          <!-- ANEXOS PRIVADOS -->
+          <!-- QUADRO EXPANSÍVEL/RETRÁTIL EXCLUSIVO: NOTAS FISCAIS (NFS-e) -->
+          <div class="border border-fuchsia-200 bg-fuchsia-50/20 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-slate-900 text-sm">Notas Fiscais Emitidas (NFS-e)</h3>
+                <span id="detail-nfse-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-fuchsia-100 text-fuchsia-800">0</span>
+              </div>
+              <button type="button" onclick="togglePatientNFSeBox()" id="btn-toggle-patient-nfse"
+                class="px-3 py-1 rounded-lg border border-fuchsia-200 bg-white hover:bg-fuchsia-50 text-xs font-semibold text-fuchsia-800 cursor-pointer">
+                Recolher
+              </button>
+            </div>
+            <div id="detail-nfse-body" class="divide-y divide-fuchsia-100 text-xs bg-white rounded-xl border border-fuchsia-100 px-3"></div>
+          </div>
+
+          <!-- ANEXOS PRIVADOS (DEMAIS DOCUMENTOS DO PACIENTE) -->
           <div class="border border-slate-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-bold text-slate-900 text-sm">Documentos & Anexos Privados</h3>
                 <select id="att-filter-category" onchange="renderAttachments(state.selectedPatientId)"
                   class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700">
-                  <option value="todos">Todos os tipos</option>
-                  <option value="Nota Fiscal (NFS-e)">Nota Fiscal (NFS-e)</option>
+                  <option value="todos">Todos os documentos</option>
                   <option value="Relatório de Sessão">Relatório de Sessão</option>
                   <option value="Contrato">Contrato</option>
                   <option value="Termo">Termo</option>
@@ -684,7 +725,6 @@
               </div>
               <form id="upload-form" class="flex flex-wrap items-center gap-2">
                 <select id="upload-category" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
-                  <option value="Nota Fiscal (NFS-e)">Nota Fiscal (NFS-e)</option>
                   <option value="Relatório de Sessão">Relatório de Sessão</option>
                   <option value="Contrato">Contrato</option>
                   <option value="Termo">Termo</option>
@@ -1158,8 +1198,9 @@
         <div id="fin-nf-batch-box" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-base font-bold text-slate-900">Emissão de NF em Lote</h2>
+                <span id="fin-nf-env-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">HOMOLOGAÇÃO</span>
                 <span id="fin-nf-ready-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 prontas</span>
                 <span id="fin-nf-pending-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">0 pendências</span>
               </div>
@@ -1184,6 +1225,84 @@
 
           <div id="fin-nf-batch-list" class="divide-y divide-slate-100 text-xs">
             <p class="py-3 text-slate-400">Nenhum lançamento elegível para emissão de NF neste período.</p>
+          </div>
+        </div>
+
+        <!-- CONTROLE DE DESPESAS DO CONSULTÓRIO -->
+        <div id="fin-expenses-box" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">Despesas do Consultório</h2>
+                <span id="fin-exp-month-total-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">R$ 0,00 no período</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Lance custos fixos recorrentes por X meses ou despesas pontuais do mês corrente.</p>
+            </div>
+            <button type="button" onclick="openExpenseModal()"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+              + Lançar Despesa
+            </button>
+          </div>
+          <div id="fin-expenses-list" class="divide-y divide-slate-100 text-xs">
+            <p class="py-3 text-slate-400">Nenhuma despesa lançada para este período.</p>
+          </div>
+        </div>
+
+        <!-- GRÁFICOS DE EVOLUÇÃO MENSAL (12 MESES VISÍVEIS + ARRASTAR / NAVEGAR PARA MESES ANTERIORES) -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Evolução Mensal (Últimos 12 Meses)</h2>
+                <p class="text-xs text-slate-500">Arraste o gráfico horizontalmente para o lado (ou use as setas) para visualizar meses anteriores.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="shiftFinanceChartWindow(-3)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">← Meses anteriores</button>
+                <span id="fin-charts-range-label" class="text-xs font-bold text-slate-700 px-2"></span>
+                <button type="button" onclick="shiftFinanceChartWindow(3)" id="btn-fin-chart-next" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Mais recentes →</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2">
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50/20 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Faturamento Mensal</h3>
+                  <span id="fin-chart-rev-total" class="text-xs font-bold text-emerald-700"></span>
+                </div>
+                <div id="fin-chart-rev-wrap" class="h-48 cursor-grab active:cursor-grabbing select-none">
+                  <canvas id="fin-chart-revenue"></canvas>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-rose-200 bg-rose-50/20 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-rose-900">Despesas Mensais</h3>
+                  <span id="fin-chart-exp-total" class="text-xs font-bold text-rose-700"></span>
+                </div>
+                <div id="fin-chart-exp-wrap" class="h-48 cursor-grab active:cursor-grabbing select-none">
+                  <canvas id="fin-chart-expenses"></canvas>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-fuchsia-200 bg-fuchsia-50/20 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-fuchsia-950">Resultado Final (Receitas - Despesas)</h3>
+                  <span id="fin-chart-net-total" class="text-xs font-bold text-fuchsia-800"></span>
+                </div>
+                <div id="fin-chart-net-wrap" class="h-48 cursor-grab active:cursor-grabbing select-none">
+                  <canvas id="fin-chart-net"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- QUADRO DE RESUMO DETALHADO AO PASSAR O MOUSE OU CLICAR/TOCAR EM UM MÊS DO GRÁFICO -->
+            <div id="fin-chart-detail-box" class="hidden mt-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-2 transition">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                <h4 id="fin-chart-detail-title" class="text-xs font-bold uppercase tracking-wider text-slate-900"></h4>
+                <button type="button" onclick="hideFinanceChartDetailBox()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+              </div>
+              <div id="fin-chart-detail-body" class="text-xs text-slate-700 space-y-1.5"></div>
+            </div>
           </div>
         </div>
 
@@ -1709,7 +1828,7 @@
   </div>
 
   <!-- MODAL: MEDICAMENTO -->
-  <div id="medication-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="medication-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4">
       <h3 class="text-lg font-bold text-slate-900">Acompanhamento de Medicamento</h3>
       <form id="medication-form" class="space-y-3">
@@ -1759,7 +1878,7 @@
   </div>
 
   <!-- MODAL: COMPROMISSO PESSOAL -->
-  <div id="personal-event-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="personal-event-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
       <h3 class="text-lg font-bold text-slate-900">Compromisso Pessoal</h3>
       <form id="personal-event-form" class="space-y-3">
@@ -1966,7 +2085,7 @@
   </div>
 
   <!-- MODAL: INSTRUMENTO -->
-  <div id="instrument-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="instrument-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4">
       <h3 class="text-lg font-bold text-slate-900">Registrar Instrumento Aplicado</h3>
       <form id="instrument-form" class="space-y-3">
@@ -2001,7 +2120,7 @@
   </div>
 
   <!-- MODAL: FINANCEIRO -->
-  <div id="finance-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="finance-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
       <h3 class="text-lg font-bold text-slate-900">Novo Lançamento Financeiro</h3>
       <form id="finance-form" class="space-y-3">
@@ -2031,8 +2150,93 @@
     </div>
   </div>
 
-  <!-- MODAL: LANÇAR PAGAMENTO (EM BLOCO DE SESSÕES EM ABERTO) -->
-  <div id="payment-batch-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <!-- MODAL: LANÇAR / EDITAR DESPESA -->
+  <div id="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">Lançar Despesa</h3>
+        <button type="button" onclick="closeModal('expense-modal')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+      </div>
+      <form id="expense-form" class="space-y-3">
+        <input type="hidden" id="exp-id" />
+        <input type="hidden" id="exp-series-id" />
+        <div>
+          <label for="exp-tipo" class="block text-xs font-semibold text-slate-600 mb-1">Despesa *</label>
+          <select id="exp-tipo" onchange="onExpenseTypeChange()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="Aluguel">Aluguel</option>
+            <option value="Condomínio">Condomínio</option>
+            <option value="Contador">Contador</option>
+            <option value="Água">Água</option>
+            <option value="Energia Elétrica">Energia Elétrica</option>
+            <option value="Internet / Telefone">Internet / Telefone</option>
+            <option value="Impostos / INSS / Carnê-Leão">Impostos / INSS / Carnê-Leão</option>
+            <option value="CRP / Anuidade Conselho">CRP / Anuidade Conselho</option>
+            <option value="Cursos / Supervisão / Formação">Cursos / Supervisão / Formação</option>
+            <option value="Software / Sistemas">Software / Sistemas</option>
+            <option value="Limpeza / Manutenção">Limpeza / Manutenção</option>
+            <option value="Material de Escritório / Consultório">Material de Escritório / Consultório</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div>
+          <label for="exp-desc" class="block text-xs font-semibold text-slate-600 mb-1">Descrição da Despesa</label>
+          <input id="exp-desc" type="text" placeholder="Ex: Sala comercial, curso ACT, conta de luz..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="exp-valor" class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$) *</label>
+            <input id="exp-valor" type="number" inputmode="decimal" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="exp-data" class="block text-xs font-semibold text-slate-600 mb-1">Mês / Data Base *</label>
+            <input id="exp-data" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div id="exp-repeat-section" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="exp-repeat-chk" type="checkbox" onchange="toggleExpenseRepeatMonths()" class="rounded border-slate-300 text-rose-600" />
+            Esta despesa se repete nos próximos meses
+          </label>
+          <div id="exp-repeat-months-box" class="hidden">
+            <label for="exp-repeat-months" class="block text-xs font-semibold text-slate-600 mb-1">Por quantos meses no total? (incluindo o atual)</label>
+            <input id="exp-repeat-months" type="number" inputmode="numeric" min="2" max="60" value="12" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer">Salvar Despesa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ESCOPO DE EDIÇÃO DE DESPESA RECORRENTE -->
+  <div id="expense-recurrence-scope-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Despesa Recorrente</h3>
+        <p class="text-xs text-slate-600 mt-1">Esta despesa faz parte de uma série mensal. Como deseja aplicar a alteração?</p>
+      </div>
+      <div class="space-y-2">
+        <button type="button" onclick="confirmRecurringExpenseEditScope('only_this')"
+          class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-fuchsia-500 hover:bg-fuchsia-50/40 transition cursor-pointer">
+          <div class="text-xs font-bold text-slate-900">Somente para este mês</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Altera apenas o lançamento deste mês e mantém os demais meses como estão.</div>
+        </button>
+        <button type="button" onclick="confirmRecurringExpenseEditScope('from_here_on')"
+          class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-fuchsia-500 hover:bg-fuchsia-50/40 transition cursor-pointer">
+          <div class="text-xs font-bold text-slate-900">Deste mês para frente (todos os próximos meses)</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Atualiza o valor e a descrição deste mês e de todos os meses seguintes da série.</div>
+        </button>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeModal('expense-recurrence-scope-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LANÇAR PAGAMENTO (EM BLOCO DE SESSÕES EM ABERTO) -->
+  <div id="payment-batch-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -2086,7 +2290,7 @@
   </div>
 
   <!-- MODAL: COBRANÇA WHATSAPP -->
-  <div id="billing-whatsapp-modal" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
+  <div id="billing-whatsapp-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-40 hidden bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
@@ -2129,6 +2333,24 @@
     </div>
   </div>
 
+  <!-- MODAL: CONFERÊNCIA ANTES DA EMISSÃO DE NF EM LOTE -->
+  <div id="nf-batch-confirm-modal" role="dialog" aria-modal="true" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Confirmar Emissão de NFS-e</h3>
+          <p id="nf-batch-confirm-env-sub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('nf-batch-confirm-modal')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Fechar</button>
+      </div>
+      <div id="nf-batch-confirm-list" class="divide-y divide-slate-100 text-xs"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('nf-batch-confirm-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">Cancelar</button>
+        <button type="button" onclick="confirmAndRunNFBatch()" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-semibold cursor-pointer">Confirmar e Emitir</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ÁREA DE IMPRESSÃO / PDF -->
   <div id="print-area" class="print-only p-8 text-slate-900 max-w-2xl mx-auto"></div>
 
@@ -2139,7 +2361,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('data:text/javascript;charset=utf-8,' + encodeURIComponent('self.addEventListener("fetch", () => {});')).catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
     }
 
@@ -2813,6 +3035,9 @@
     function clearSensitiveLocalCache() {
       try {
         localStorage.removeItem(ANAMNESE_STORAGE_KEY);
+        Object.keys(localStorage).forEach(k => {
+          if (k.startsWith(EVOLUTION_DRAFT_PREFIX)) localStorage.removeItem(k);
+        });
       } catch (_e) {}
     }
 
@@ -3276,6 +3501,7 @@
       });
       state.attachments = attRes.data || [];
       loadFiscalSyncFromCloud();
+      loadExpensesFromCloudOrLocal();
       try { await loadPersonalEventsFromSupabase(); } catch (_e) {}
       try { await loadPreRegistrations(); } catch (_e) {}
       await applyConfigToUI();
@@ -3630,6 +3856,15 @@
       document.getElementById('kpi-sessoes-hoje').textContent = sessoesHoje.length;
       document.getElementById('kpi-pendente').textContent = fmtBRL(pendente);
       document.getElementById('kpi-recebido-mes').textContent = fmtBRL(recebidoMes);
+      const despMes = loadExpensesFromCloudOrLocal()
+        .filter(e => String(e.data || '').startsWith(mesAtual))
+        .reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      const resMes = Number((recebidoMes - despMes).toFixed(2));
+      const resMesEl = document.getElementById('kpi-resultado-mes');
+      if (resMesEl) {
+        resMesEl.textContent = fmtBRL(resMes);
+        resMesEl.className = `text-lg font-bold mt-0.5 ${resMes >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
+      }
 
       const nowMs = Date.now();
       const nextSession = sessoesHoje.find(s => (s.status || 'agendada') === 'agendada' && new Date(s.data_hora || 0).getTime() >= nowMs - 30 * 60000) || null;
@@ -4265,9 +4500,54 @@ function sendSelectedGeneratedChargesWhatsApp() {
       if (id && state.selectedPatientId === id) openPatientDetail(id);
     });
 
+    function getSessionValueTier(val, avg) {
+      const v = Number(val || 0);
+      const m = Number(avg || 0);
+      if (!(m > 0)) {
+        return {
+          badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+          label: 'Sem média base'
+        };
+      }
+      if (v >= m) {
+        return {
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          label: 'Média ou acima'
+        };
+      }
+      const threshold90 = m * 0.9;
+      if (v >= threshold90) {
+        return {
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          label: 'Até 10% abaixo'
+        };
+      }
+      return {
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        label: '> 10% abaixo da média'
+      };
+    }
+
     function renderPatients() {
       const q = (document.getElementById('patient-search')?.value || '').toLowerCase();
       const statusFilter = document.getElementById('patient-status-filter')?.value || 'todos';
+
+      // Calcula o preço médio das sessões entre pacientes com valor > 0 (preferencialmente ativos com valor > 0, ou todos com valor > 0)
+      const activeWithVal = state.patients.filter(p => p.status === 'ativo' && Number(p.valor_sessao || 0) > 0);
+      const baseForAvg = activeWithVal.length ? activeWithVal : state.patients.filter(p => Number(p.valor_sessao || 0) > 0);
+      const avgSessionValue = baseForAvg.length
+        ? baseForAvg.reduce((acc, p) => acc + Number(p.valor_sessao || 0), 0) / baseForAvg.length
+        : 0;
+
+      const avgValEl = document.getElementById('patients-session-avg-value');
+      const avgSubEl = document.getElementById('patients-session-avg-sub');
+      if (avgValEl) avgValEl.textContent = fmtBRL(avgSessionValue);
+      if (avgSubEl) {
+        avgSubEl.textContent = baseForAvg.length
+          ? `(baseado em ${baseForAvg.length} paciente(s) com valor definido • faixa amarela até ${fmtBRL(avgSessionValue * 0.9)})`
+          : '(nenhum valor de sessão cadastrado)';
+      }
+
       const filtered = state.patients
         .filter(p => {
           const matchesQuery =
@@ -4294,7 +4574,14 @@ function sendSelectedGeneratedChargesWhatsApp() {
         return;
       }
 
-      grid.innerHTML = filtered.map(p => `
+      grid.innerHTML = filtered.map(p => {
+        const valNum = Number(p.valor_sessao || 0);
+        const tier = valNum > 0 ? getSessionValueTier(valNum, avgSessionValue) : { badgeClass: 'bg-slate-100 text-slate-600 border-slate-200', label: '' };
+        const pkgInfo = p.modelo_cobranca === 'pacote_mensal'
+          ? ` (Pacote: ${Number(p.sessoes_pacote_usadas || 0)}/${Number(p.sessoes_pacote_total || 0)})`
+          : '/sessão';
+
+        return `
         <div onclick="openPatientDetail('${escapeAttr(p.id)}')" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-fuchsia-500 transition cursor-pointer space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -4303,13 +4590,14 @@ function sendSelectedGeneratedChargesWhatsApp() {
             </div>
             <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${p.status === 'ativo' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(p.status === 'lista_de_espera' ? 'lista de espera' : p.status)}</span>
           </div>
-          <p class="text-xs text-slate-500">
-            ${escapeHtml(p.telefone || 'Sem telefone')} • ${escapeHtml(fmtBRL(p.valor_sessao))}
-            ${p.modelo_cobranca === 'pacote_mensal' ? ` (Pacote: ${Number(p.sessoes_pacote_usadas || 0)}/${Number(p.sessoes_pacote_total || 0)})` : '/sessão'}
-          </p>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <span>${escapeHtml(p.telefone || 'Sem telefone')} •</span>
+            <span class="px-2 py-0.5 rounded-full font-bold border ${tier.badgeClass}">${escapeHtml(fmtBRL(valNum))}${escapeHtml(pkgInfo)}</span>
+          </div>
           ${p.tags ? `<p class="text-[11px] text-fuchsia-700 font-medium truncate">${escapeHtml(p.tags)}</p>` : ''}
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     async function renewCurrentPatientPackage() {
@@ -4655,10 +4943,251 @@ function sendSelectedGeneratedChargesWhatsApp() {
       });
     }
 
+    let patientNFSeBoxExpanded = true;
+
+    function togglePatientNFSeBox() {
+      patientNFSeBoxExpanded = !patientNFSeBoxExpanded;
+      const bodyEl = document.getElementById('detail-nfse-body');
+      const btnEl = document.getElementById('btn-toggle-patient-nfse');
+      if (bodyEl) bodyEl.classList.toggle('hidden', !patientNFSeBoxExpanded);
+      if (btnEl) btnEl.textContent = patientNFSeBoxExpanded ? 'Recolher' : 'Expandir';
+    }
+
+    function parseNFSeAttachmentMetadata(att, patient) {
+      const rawName = String(att?.nome_arquivo || '');
+      const numMatch = rawName.match(/NFS-e\s+([^\s(]+)/i);
+      const numero = numMatch ? numMatch[1] : '—';
+      const valMatch = rawName.match(/\((R\$\s*[\d.,]+)/i);
+      const valorLabel = valMatch ? valMatch[1] : '—';
+      const refIds = [];
+      const refRegex = /\[REF:([^\]]+)\]/g;
+      let m;
+      while ((m = refRegex.exec(rawName)) !== null) {
+        if (m[1]) refIds.push(m[1]);
+      }
+      const tomadorMatch = rawName.match(/\[TOMADOR:([^\]]+)\]/i);
+      const notaIdMatch = rawName.match(/\[NOTAID:(\d+)\]/i);
+      const notaId = notaIdMatch ? Number(notaIdMatch[1]) : null;
+      const fiscal = getPatientFiscalData(patient);
+      const tomadorNome = (tomadorMatch && tomadorMatch[1]) ? tomadorMatch[1] : (fiscal?.nf_tomador_nome || patient?.nome_completo || 'Tomador');
+      const isCancelled = /\[CANCELADA\]/i.test(rawName);
+      return { numero, notaId, valorLabel, refIds, tomadorNome, isCancelled };
+    }
+
+    async function sendNFSeToWhatsApp(attachmentId) {
+      const att = state.attachments.find(a => a.id === attachmentId);
+      if (!att) return;
+      const pat = getPatient(att.paciente_id);
+      const phone = (pat?.telefone || '').replace(/\D/g, '');
+      if (!phone) return showToast('Paciente sem telefone cadastrado para envio via WhatsApp.');
+
+      const meta = parseNFSeAttachmentMetadata(att, pat);
+      const firstName = (pat?.nome_completo || 'Paciente').trim().split(/\s+/)[0];
+      const dtStr = att.created_at ? fmtDate(att.created_at.slice(0, 10)) : '';
+      const msgText = `Olá, ${firstName}! Tudo bem? Segue em anexo o PDF da Nota Fiscal de Serviço (NFS-e nº ${meta.numero}) no valor de ${meta.valorLabel}${dtStr ? `, emitida em ${dtStr}` : ''}.`;
+      const pdfFileName = `NFS-e_${String(meta.numero || 'nota').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+
+      let pdfBlob = null;
+      let signedFallbackUrl = '';
+      try {
+        if (/^https?:\/\//i.test(att.caminho_storage || '')) {
+          signedFallbackUrl = att.caminho_storage;
+          const resp = await fetch(att.caminho_storage);
+          if (resp.ok) pdfBlob = await resp.blob();
+        } else if (att.caminho_storage) {
+          const { data: dlData, error: dlErr } = await sb.storage.from('prontuarios-anexos').download(att.caminho_storage);
+          if (!dlErr && dlData) {
+            pdfBlob = dlData;
+          } else {
+            const { data: sData } = await sb.storage.from('prontuarios-anexos').createSignedUrl(att.caminho_storage, 3600);
+            if (sData?.signedUrl) signedFallbackUrl = sData.signedUrl;
+          }
+        }
+      } catch (_e) {}
+
+      // 1) Se o navegador/dispositivo suportar compartilhamento nativo de arquivo PDF (celular/tablet/Chrome compatível)
+      if (pdfBlob && typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+        try {
+          const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
+          if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({
+              files: [pdfFile],
+              title: `NFS-e ${meta.numero}`,
+              text: msgText
+            });
+            return;
+          }
+        } catch (shareErr) {
+          if (shareErr?.name === 'AbortError') return;
+        }
+      }
+
+      // 2) No computador (onde o navegador não envia anexo direto via link wa.me), baixa o PDF automaticamente e abre a conversa no WhatsApp pronta para anexar o arquivo
+      if (pdfBlob) {
+        const blobUrl = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = pdfFileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+        try { await navigator.clipboard?.writeText(msgText); } catch (_e) {}
+        const fullPhone = phone.length <= 11 ? '55' + phone : phone;
+        window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msgText)}`, '_blank');
+        showToast(`PDF "${pdfFileName}" baixado! Anexe-o na conversa aberta do WhatsApp.`);
+        return;
+      }
+
+      // 3) Fallback caso o navegador bloqueie o download direto do blob
+      const fallbackMsg = signedFallbackUrl ? `${msgText} Link do PDF: ${signedFallbackUrl}` : msgText;
+      const fullPhone = phone.length <= 11 ? '55' + phone : phone;
+      window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(fallbackMsg)}`, '_blank');
+    }
+
+    async function cancelEmittedNFSe(attachmentId) {
+      const att = state.attachments.find(a => a.id === attachmentId);
+      if (!att) return;
+      const pat = getPatient(att.paciente_id);
+      const meta = parseNFSeAttachmentMetadata(att, pat);
+      const confirmed = window.confirm(
+        `Deseja realmente cancelar a NFS-e nº ${meta.numero} (${meta.valorLabel})?\n\nAs sessões vinculadas voltarão a ficar disponíveis para emissão de uma nova NF.`
+      );
+      if (!confirmed) return;
+
+      // 1) Remove registros da NF emitida do mapa local por financeId (e também por número da NF)
+      try {
+        const map = JSON.parse(localStorage.getItem(EMITTED_NF_STORAGE_KEY) || '{}');
+        for (const fid of meta.refIds) {
+          delete map[fid];
+        }
+        for (const [k, v] of Object.entries(map)) {
+          if (v && String(v.numero) === String(meta.numero)) {
+            delete map[k];
+          }
+        }
+        localStorage.setItem(EMITTED_NF_STORAGE_KEY, JSON.stringify(map));
+      } catch (_e) {}
+
+      // 2) Aciona cancelamento na API via Edge Function (POST /api/v1/nfse/cancelar) quando houver nota_id numérico
+      if (meta.notaId) {
+        try {
+          const apiCfg = getNFAPIConfig();
+          const { data: cancelResp, error: cancelErr } = await sb.functions.invoke('emit-nfse', {
+            body: {
+              action: 'cancel',
+              provider: apiCfg.provider || 'webmania',
+              environment: apiCfg.environment || 'homologacao',
+              nota_id: meta.notaId,
+              nfNumber: meta.numero,
+              motivo: 'Cancelamento solicitado no sistema de gestao do consultorio',
+              financeIds: meta.refIds,
+              patientId: pat?.id || null
+            }
+          });
+          if (cancelErr || !cancelResp || cancelResp.ok === false) {
+            const errText = cancelResp?.error || cancelErr?.message || 'Não foi possível confirmar o cancelamento no provedor.';
+            showToast(`Cancelamento não confirmado pela API: ${errText}`);
+            await loadAllData();
+            return;
+          }
+          if (cancelResp?.requer_cancelamento_assistido) {
+            if (cancelResp?.url_portal) window.open(cancelResp.url_portal, '_blank', 'noopener');
+            const pendName = String(att.nome_arquivo || '').includes('[CANCELAMENTO_PENDENTE]')
+              ? att.nome_arquivo
+              : `${att.nome_arquivo} [CANCELAMENTO_PENDENTE]`;
+            await sb.from('anexos_paciente').update({ nome_arquivo: pendName }).eq('id', att.id);
+            showToast(`Cancelamento assistido exigido no portal do município para a NFS-e ${meta.numero}. Status: cancelamento pendente.`);
+            await loadAllData();
+            if (state.selectedPatientId) renderAttachments(state.selectedPatientId);
+            return;
+          }
+        } catch (err) {
+          showToast(`Erro ao comunicar cancelamento com a API: ${err?.message || 'falha de rede'}.`);
+          await loadAllData();
+          return;
+        }
+      }
+
+      // 3) Remove o anexo da NF cancelada do Storage e do banco somente após confirmação
+      if (att.caminho_storage && !/^https?:\/\//i.test(att.caminho_storage)) {
+        try { await sb.storage.from('prontuarios-anexos').remove([att.caminho_storage]); } catch (_e) {}
+      }
+      await sb.from('anexos_paciente').delete().eq('id', att.id);
+
+      await recordAuditLog('cancel_nfse', 'anexos_paciente', att.id, {
+        paciente_id: att.paciente_id,
+        numero_nfse: meta.numero,
+        finance_ids: meta.refIds
+      });
+
+      showToast(`NFS-e ${meta.numero} cancelada! As sessões voltaram a ficar disponíveis para emissão.`);
+      await loadAllData();
+      if (state.selectedPatientId) {
+        renderAttachments(state.selectedPatientId);
+      }
+    }
+
+    function renderPatientNFSeBox(patientId) {
+      const bodyEl = document.getElementById('detail-nfse-body');
+      const badgeEl = document.getElementById('detail-nfse-count-badge');
+      if (!bodyEl) return;
+
+      const pat = getPatient(patientId);
+      const nfList = state.attachments
+        .filter(a => a.paciente_id === patientId && a.categoria === 'Nota Fiscal (NFS-e)')
+        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+
+      if (badgeEl) badgeEl.textContent = String(nfList.length);
+      bodyEl.classList.toggle('hidden', !patientNFSeBoxExpanded);
+
+      if (!nfList.length) {
+        bodyEl.innerHTML = '<p class="py-3 text-slate-400">Nenhuma Nota Fiscal (NFS-e) emitida para este cliente.</p>';
+        return;
+      }
+
+      bodyEl.innerHTML = nfList.map(a => {
+        const meta = parseNFSeAttachmentMetadata(a, pat);
+        const dtLabel = a.created_at ? fmtDateTime(a.created_at) : '—';
+        const isExternalUrl = /^https?:\/\//i.test(a.caminho_storage || '');
+        const viewBtn = isExternalUrl
+          ? `<a href="${escapeAttr(a.caminho_storage)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-semibold">Ver NF</a>`
+          : `<button type="button" onclick="downloadAttachment('${escapeAttr(a.caminho_storage)}')" class="px-2.5 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-semibold cursor-pointer">Ver NF</button>`;
+
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">NFS-e #${escapeHtml(meta.numero)}</span>
+                <span class="font-bold text-slate-900">${escapeHtml(meta.valorLabel)}</span>
+                <span class="text-[11px] text-slate-500">• Emissão: ${escapeHtml(dtLabel)}</span>
+              </div>
+              <div class="text-[11px] text-slate-600">
+                <strong>Tomador:</strong> ${escapeHtml(meta.tomadorNome)}
+                ${meta.refIds.length ? ` • ${meta.refIds.length} sessão(ões) vinculada(s)` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${viewBtn}
+              <button type="button" onclick="sendNFSeToWhatsApp('${escapeAttr(a.id)}')"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+                WhatsApp
+              </button>
+              <button type="button" onclick="cancelEmittedNFSe('${escapeAttr(a.id)}')"
+                class="px-2.5 py-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-700 font-semibold cursor-pointer">
+                Cancelar NF
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderAttachments(patientId) {
+      renderPatientNFSeBox(patientId);
       const catFilter = document.getElementById('att-filter-category')?.value || 'todos';
       const list = state.attachments
-        .filter(a => a.paciente_id === patientId && a.categoria !== 'Config Fiscal Sync' && (catFilter === 'todos' || a.categoria === catFilter))
+        .filter(a => a.paciente_id === patientId && a.categoria !== 'Config Fiscal Sync' && a.categoria !== 'Despesas Sync' && a.categoria !== 'Nota Fiscal (NFS-e)' && (catFilter === 'todos' || a.categoria === catFilter))
         .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       const el = document.getElementById('detail-attachments');
       el.innerHTML = !list.length
@@ -4666,7 +5195,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
         : list.map(a => {
           const dtLabel = a.created_at ? fmtDateTime(a.created_at) : '';
           const isExternalUrl = /^https?:\/\//i.test(a.caminho_storage || '');
-          const isPdfDoc = /\.pdf(\?|$)/i.test(a.nome_arquivo || '') || /\.pdf(\?|$)/i.test(a.caminho_storage || '') || a.categoria === 'Nota Fiscal (NFS-e)';
+          const isPdfDoc = /\.pdf(\?|$)/i.test(a.nome_arquivo || '') || /\.pdf(\?|$)/i.test(a.caminho_storage || '');
           const openLabel = isPdfDoc ? 'Visualizar PDF' : 'Abrir / Baixar';
           const openBtn = isExternalUrl
             ? `<a href="${escapeAttr(a.caminho_storage)}" target="_blank" rel="noopener" class="text-fuchsia-700 font-semibold hover:underline">${openLabel}</a>`
@@ -4675,7 +5204,7 @@ function sendSelectedGeneratedChargesWhatsApp() {
           <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold mr-2">${escapeHtml(a.categoria)}</span>
-              <span class="font-medium text-slate-800">${escapeHtml(String(a.nome_arquivo || '').replace(/\s*\[REF:[^\]]+\]/g, ''))}</span>
+              <span class="font-medium text-slate-800">${escapeHtml(String(a.nome_arquivo || '').replace(/\s*\[REF:[^\]]+\]/g, '').replace(/\s*\[TOMADOR:[^\]]+\]/g, '').replace(/\s*\[NOTAID:[^\]]+\]/g, ''))}</span>
               ${dtLabel ? `<span class="text-[11px] text-slate-400 ml-2">(${escapeHtml(dtLabel)})</span>` : ''}
             </div>
             <div class="space-x-3 shrink-0">
@@ -6456,6 +6985,9 @@ ${buildLetterheadHeaderHTML(cfg)}
 
       if (!sortedList.length) {
         cardsContainer.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">Nenhum lançamento encontrado.</div>';
+        renderNFBatchQueue([]);
+        renderExpensesSection(selectedYM);
+        renderFinanceCharts();
         return;
       }
 
@@ -6505,6 +7037,8 @@ ${buildLetterheadHeaderHTML(cfg)}
       }
 
       renderNFBatchQueue(sortedList);
+      renderExpensesSection(selectedYM);
+      renderFinanceCharts();
 
       cardsContainer.innerHTML = Array.from(groupedMap.values()).map(grp => `
         <div onclick="openFinanceClientSessionsModal('${escapeAttr(grp.groupKey)}')"
@@ -6609,8 +7143,10 @@ ${buildLetterheadHeaderHTML(cfg)}
     async function saveFiscalSyncToCloud() {
       if (!currentUser?.id) return;
       try {
+        const rawApi = getNFAPIConfig();
+        const safeApi = { provider: rawApi.provider, environment: rawApi.environment, serviceCode: rawApi.serviceCode };
         const payloadObj = {
-          api: getNFAPIConfig(),
+          api: safeApi,
           desc: getNFDescriptionConfig(),
           tomadores: getPatientFiscalMap()
         };
@@ -6641,7 +7177,12 @@ ${buildLetterheadHeaderHTML(cfg)}
         const jsonStr = decodeURIComponent(escape(atob(rawB64)));
         const parsed = JSON.parse(jsonStr);
         if (parsed?.api && typeof parsed.api === 'object') {
-          localStorage.setItem(NF_API_CONFIG_KEY, JSON.stringify(parsed.api));
+          const cleanApi = {
+            provider: parsed.api.provider || 'webmania',
+            environment: parsed.api.environment || 'homologacao',
+            serviceCode: String(parsed.api.serviceCode || '').trim()
+          };
+          localStorage.setItem(NF_API_CONFIG_KEY, JSON.stringify(cleanApi));
         }
         if (parsed?.desc && typeof parsed.desc === 'object') {
           localStorage.setItem(NF_DESC_CONFIG_KEY, JSON.stringify(parsed.desc));
@@ -6929,237 +7470,17 @@ ${buildLetterheadHeaderHTML(cfg)}
     }
 
     async function emitSelectedNFBatch() {
-      const ids = Array.from(document.querySelectorAll('.nf-batch-checkbox:checked')).map(b => b.value);
-      if (!ids.length) {
-        return showToast('Marque ao menos um lançamento com status "Pronta p/ NF" para emitir em lote.');
+      const checkedIds = Array.from(document.querySelectorAll('.nf-batch-checkbox:checked')).map(el => el.value);
+      if (!checkedIds.length) {
+        return showToast('Selecione ao menos um lançamento marcado como "Pronta p/ NF".');
       }
-      await emitNFBatchByIds(ids);
+      openNFBatchConfirmation(checkedIds);
     }
-
-    const NF_DESC_CONFIG_KEY = 'anota_psi_nf_desc_config';
-    const NF_API_CONFIG_KEY = 'anota_psi_nf_api_config';
-    const DEFAULT_NF_DESC_TEMPLATE =
-      'Referente às sessões de psicoterapia realizadas nos dias {dias} de {mes} de {ano} pela psicóloga {profissional} - CRP {crp}';
-
-    function toggleNFSetupGuide() {
-      const box = document.getElementById('nf-setup-guide-box');
-      const btn = document.getElementById('btn-toggle-nf-guide');
-      if (!box) return;
-      const isHidden = box.classList.contains('hidden');
-      box.classList.toggle('hidden', !isHidden);
-      if (btn) btn.textContent = isHidden ? 'Ocultar Guia' : 'Abrir Guia Completo';
-    }
-
-    function getNFDescriptionConfig() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(NF_DESC_CONFIG_KEY) || '{}');
-        return {
-          nomeChamada: (parsed?.nomeChamada || '').trim(),
-          template: (parsed?.template || '').trim() || DEFAULT_NF_DESC_TEMPLATE
-        };
-      } catch (_e) {
-        return { nomeChamada: '', template: DEFAULT_NF_DESC_TEMPLATE };
-      }
-    }
-
-    function saveNFDescriptionConfig(cfgObj) {
-      try {
-        localStorage.setItem(NF_DESC_CONFIG_KEY, JSON.stringify(cfgObj));
-      } catch (_e) {}
-    }
-
-    function getNFAPIConfig() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(NF_API_CONFIG_KEY) || '{}');
-        return {
-          provider: parsed?.provider || 'webmania',
-          environment: parsed?.environment || 'homologacao',
-          serviceCode: (parsed?.serviceCode || '').trim(),
-          token: (parsed?.token || '').trim()
-        };
-      } catch (_e) {
-        return { provider: 'webmania', environment: 'homologacao', serviceCode: '', token: '' };
-      }
-    }
-
-    function saveNFAPIConfig(apiObj) {
-      try {
-        localStorage.setItem(NF_API_CONFIG_KEY, JSON.stringify(apiObj));
-      } catch (_e) {}
-    }
-
-    function getPractitionerDisplayNameForNF() {
-      const nfCfg = getNFDescriptionConfig();
-      if (nfCfg.nomeChamada) return nfCfg.nomeChamada;
-      const full = (state.config?.nome_completo || document.getElementById('cfg-nome')?.value || 'Psicóloga').trim();
-      const parts = full.split(/\s+/).filter(Boolean);
-      if (parts.length <= 1) return parts[0] || 'Psicóloga';
-      return `${parts[0]} ${parts[parts.length - 1]}`;
-    }
-
-    function singularizeNFDescriptionIfSingle(text, count) {
-      if (count !== 1) return text;
-      return String(text || '')
-        .replace(/\bReferente às sessões de psicoterapia realizadas nos dias\b/gi, 'Referente à sessão de psicoterapia realizada no dia')
-        .replace(/\bReferente as sessoes de psicoterapia realizadas nos dias\b/gi, 'Referente a sessao de psicoterapia realizada no dia')
-        .replace(/\bsessões de psicoterapia realizadas nos dias\b/gi, 'sessão de psicoterapia realizada no dia')
-        .replace(/\bsessões realizadas nos dias\b/gi, 'sessão realizada no dia')
-        .replace(/\bnos dias\b/gi, 'no dia')
-        .replace(/\brealizadas\b/gi, 'realizada');
-    }
-
-    function applyThirdPartyRecipientToDescription(text, patient, effectiveCount) {
-      const pacienteNome = (patient?.nome_completo || '').trim();
-      if (!pacienteNome) return text;
-
-      const fiscal = getPatientFiscalData(patient);
-      const tomadorNome = (fiscal?.nf_tomador_nome || '').trim();
-      const normPat = pacienteNome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const normTom = tomadorNome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-      const isThirdParty = fiscal?.nf_tomador_tipo === 'responsavel' ||
-        fiscal?.nf_tomador_tipo === 'outro' ||
-        (tomadorNome && normTom && normTom !== normPat);
-
-      if (!isThirdParty) return text;
-
-      const prefixPlural = `Referente às sessões de psicoterapia de ${pacienteNome} realizadas`;
-      const prefixSingular = `Referente à sessão de psicoterapia de ${pacienteNome} realizada`;
-      const targetPrefix = effectiveCount === 1 ? prefixSingular : prefixPlural;
-
-      let out = String(text || '');
-      if (/^Referente à(?:s)? sess(?:ão|ões) de psicoterapia realizadas?/i.test(out)) {
-        out = out.replace(/^Referente à(?:s)? sess(?:ão|ões) de psicoterapia realizadas?/i, targetPrefix);
-      } else if (/^Referente a(?:s)? sess(?:ao|oes) de psicoterapia realizadas?/i.test(out)) {
-        out = out.replace(/^Referente a(?:s)? sess(?:ao|oes) de psicoterapia realizadas?/i, targetPrefix);
-      } else {
-        out = `${targetPrefix} — ${out}`;
-      }
-      return out;
-    }
-
-    function buildNFDescriptionFromSessions(selectedFinItems, patient) {
-      const nfCfg = getNFDescriptionConfig();
-      const tpl = nfCfg.template || DEFAULT_NF_DESC_TEMPLATE;
-      const profissional = getPractitionerDisplayNameForNF();
-      const crp = (state.config?.crp || document.getElementById('cfg-crp')?.value || '').trim();
-      const pacienteNome = patient?.nome_completo || 'Paciente';
-
-      const itemsArr = Array.isArray(selectedFinItems) ? selectedFinItems : [selectedFinItems].filter(Boolean);
-      const sessionDatesISO = [];
-
-      for (const fItem of itemsArr) {
-        const ses = resolveSessionForFinanceItem(fItem);
-        const iso = (ses ? getLocalDateISOFromTimestamp(ses.data_hora) : extractDateISOFromDescription(fItem?.descricao)) || fItem?.data_vencimento || '';
-        if (iso) sessionDatesISO.push(iso);
-      }
-
-      sessionDatesISO.sort();
-      const uniqueDatesISO = Array.from(new Set(sessionDatesISO));
-      const fallbackDates = uniqueDatesISO.length ? uniqueDatesISO : [toLocalDateISO(new Date())];
-      const effectiveCount = itemsArr.length === 1 ? 1 : fallbackDates.length;
-
-      const daysList = fallbackDates.map(d => String(Number(d.slice(8, 10))));
-      const diasText = formatDatesWithAnd(daysList);
-      const datasText = formatDatesWithAnd(fallbackDates.map(d => fmtDate(d)));
-
-      const refDateISO = fallbackDates[0] || toLocalDateISO(new Date());
-      const dtObj = new Date(`${refDateISO.slice(0, 7)}-15T12:00:00`);
-      const mesNome = isNaN(dtObj.getTime()) ? '' : dtObj.toLocaleDateString('pt-BR', { month: 'long' });
-      const anoStr = refDateISO.slice(0, 4);
-
-      const rendered = tpl
-        .replace(/\{dias\}/gi, diasText)
-        .replace(/\{datas\}/gi, datasText)
-        .replace(/\{mes\}/gi, mesNome)
-        .replace(/\{ano\}/gi, anoStr)
-        .replace(/\{profissional\}/gi, profissional)
-        .replace(/\{crp\}/gi, crp)
-        .replace(/\{paciente\}/gi, pacienteNome)
-        .replace(/\{qtd\}/gi, String(effectiveCount));
-
-      const singularized = singularizeNFDescriptionIfSingle(rendered, effectiveCount);
-      return applyThirdPartyRecipientToDescription(singularized, patient, effectiveCount);
-    }
-
-    function buildNFDescriptionForFinanceItem(finItem, patient) {
-      return buildNFDescriptionFromSessions([finItem], patient);
-    }
-
-    // GERADOR DE PDF NATIVO (SEM DEPENDÊNCIA EXTERNA) PARA COMPROVANTE DE NFS-e
-    function buildSimpleNFSePdfBlob({ numero, ambiente, provedor, status, tomadorNome, tomadorDoc, valorFmt, descricao, pdfUrl, xmlUrl }) {
-      const sanitizePdfText = (txt) => {
-        return String(txt || '')
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^\x20-\x7E]/g, ' ')
-          .replace(/\\/g, '\\\\')
-          .replace(/\(/g, '\\(')
-          .replace(/\)/g, '\\)');
-      };
-
-      const wrapText = (str, maxChars = 76) => {
-        const words = sanitizePdfText(str).split(/\s+/).filter(Boolean);
-        const lines = [];
-        let line = '';
-        for (const w of words) {
-          const candidate = line ? `${line} ${w}` : w;
-          if (candidate.length > maxChars) {
-            if (line) lines.push(line);
-            line = w;
-          } else {
-            line = candidate;
-          }
-        }
-        if (line) lines.push(line);
-        return lines;
-      };
-
-      const contentLines = [];
-      let y = 760;
-      const addLine = (text, size = 11, gap = 18) => {
-        contentLines.push(`BT /F1 ${size} Tf 50 ${y} Td (${sanitizePdfText(text)}) Tj ET`);
-        y -= gap;
-      };
-
-      addLine(`COMPROVANTE DE EMISSAO - NFS-e ${numero}`, 15, 24);
-      addLine(`Ambiente: ${ambiente || '-'}  |  Provedor: ${provedor || '-'}  |  Status: ${status || 'emitida'}`, 10, 22);
-      addLine(`Tomador: ${tomadorNome || '-'} (${tomadorDoc || '-'})`, 11, 18);
-      addLine(`Valor: ${valorFmt || 'R$ 0,00'}`, 11, 20);
-      addLine(`Discriminacao do Servico:`, 11, 16);
-      for (const wrapped of wrapText(descricao || 'Atendimento psicologico', 78)) {
-        addLine(wrapped, 10, 15);
-      }
-      if (pdfUrl) {
-        y -= 6;
-        addLine(`Link oficial PDF: ${pdfUrl}`, 9, 15);
-      }
-      if (xmlUrl) {
-        addLine(`Link XML: ${xmlUrl}`, 9, 15);
-      }
-
-      const streamData = contentLines.join('\n');
-      const objects = [];
-      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj');
-      objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj');
-      objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj');
-      objects.push(`4 0 obj\n<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream\nendobj`);
-      objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj');
-
-      let pdf = '%PDF-1.4\n';
-      const offsets = [0];
-      for (const obj of objects) {
-        offsets.push(pdf.length);
-        pdf += obj + '\n';
-      }
-      const xrefStart = pdf.length;
-      pdf += `xref\n0 ${objects.length + 1}\n`;
-      pdf += '0000000000 65535 f \n';
-      for (let i = 1; i <= objects.length; i++) {
-        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-      }
-      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-      return new Blob([pdf], { type: 'application/pdf' });
+    async function confirmAndRunNFBatch() {
+      const ids = [...pendingBatchFinanceIds];
+      pendingBatchFinanceIds = [];
+      closeModal('nf-batch-confirm-modal');
+      if (ids.length) await emitNFBatchByIds(ids);
     }
 
     async function emitNFBatchByIds(financeIds) {
@@ -7227,7 +7548,6 @@ ${buildLetterheadHeaderHTML(cfg)}
             provider,
             environment: apiCfg.environment || 'homologacao',
             serviceCode: apiCfg.serviceCode || '',
-            apiToken: apiCfg.token || '',
             financeId: primaryItem.id,
             financeIds: orderedItems.map(x => x.id),
             patientId: pat?.id || null,
@@ -7259,6 +7579,9 @@ ${buildLetterheadHeaderHTML(cfg)}
               nfPdfUrl = String(data.pdf_url || '');
               nfXmlUrl = String(data.xml_url || '');
               nfStatus = String(data.status || '');
+              window._lastEmittedNotaId = data.nota_id ? String(data.nota_id) : '';
+              window._lastEmittedPdfBase64 = data.conteudo_base64 ? String(data.conteudo_base64) : '';
+              window._lastEmittedPdfMime = data.mime ? String(data.mime) : 'application/pdf';
             }
           } catch (err) {
             invokeFailed = true;
@@ -7266,12 +7589,12 @@ ${buildLetterheadHeaderHTML(cfg)}
           }
 
           if (!nfNumber) {
-            if (invokeFailed && (apiCfg.token || '').trim()) {
-              showToast(`Erro na emissão (${tomadorLabel}): ${invokeErrMsg}`);
+            if (payload.environment === 'producao') {
+              showToast(`Emissão em PRODUÇÃO não confirmada (${tomadorLabel}): ${invokeErrMsg || 'aguardando retorno da API fiscal'}.`);
               continue;
             }
-            nfNumber = `SIM-${String(Date.now()).slice(-6)}`;
-            nfStatus = nfStatus || 'simulado_sem_edge_function';
+            nfNumber = `SIM-HOM-${String(Date.now()).slice(-6)}`;
+            nfStatus = nfStatus || 'simulado_homologacao_sem_valor_fiscal';
           }
 
           const nfRecord = {
@@ -7297,7 +7620,19 @@ ${buildLetterheadHeaderHTML(cfg)}
             try {
               const cleanNum = String(nfNumber).replace(/[^a-zA-Z0-9_-]/g, '_');
               let pdfBlob = null;
-              if (nfPdfUrl) {
+              if (window._lastEmittedPdfBase64) {
+                try {
+                  const binStr = atob(window._lastEmittedPdfBase64);
+                  const bytes = new Uint8Array(binStr.length);
+                  for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                  }
+                  if (bytes.byteLength > 50) {
+                    pdfBlob = new Blob([bytes], { type: window._lastEmittedPdfMime || 'application/pdf' });
+                  }
+                } catch (_b64Err) {}
+              }
+              if (!pdfBlob && nfPdfUrl) {
                 try {
                   const pdfRes = await fetch(nfPdfUrl);
                   if (pdfRes.ok) {
@@ -7327,10 +7662,13 @@ ${buildLetterheadHeaderHTML(cfg)}
               const { error: upNfErr } = await sb.storage.from('prontuarios-anexos').upload(nfStoragePath, pdfBlob, { contentType: 'application/pdf' });
               const refTag = orderedItems.map(x => `[REF:${x.id}]`).join('');
               const qtdLabel = orderedItems.length > 1 ? ` • ${orderedItems.length} sessões` : '';
+              const tomadorTag = fiscal.nf_tomador_nome ? `[TOMADOR:${fiscal.nf_tomador_nome}]` : '';
+              const notaIdDigits = String(window._lastEmittedNotaId || '').replace(/\D/g, '');
+              const notaIdTag = notaIdDigits ? `[NOTAID:${notaIdDigits}]` : '';
               await sb.from('anexos_paciente').insert({
                 user_id: currentUser.id,
                 paciente_id: pat.id,
-                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(totalValor)}${qtdLabel}) ${refTag}.pdf`,
+                nome_arquivo: `NFS-e ${nfNumber} (${fmtBRL(totalValor)}${qtdLabel}) ${refTag}${tomadorTag}${notaIdTag}.pdf`,
                 caminho_storage: !upNfErr ? nfStoragePath : (nfPdfUrl || nfStoragePath),
                 categoria: 'Nota Fiscal (NFS-e)'
               });
@@ -7356,20 +7694,650 @@ ${buildLetterheadHeaderHTML(cfg)}
       }
     }
 
+
+    // =========================================================================
+    // CONTROLE DE DESPESAS RECORRENTES E GRÁFICOS MENSAIS (12 MESES + ARRASTAR)
+    // =========================================================================
+    const EXPENSES_STORAGE_KEY = 'anota_psi_expenses_v1';
+    let expensesCache = [];
+    let pendingRecurringExpenseEdit = null;
+    let financeChartOffsetMonths = 0; // 0 = últimos 12 meses até o mês atual; negativo = meses anteriores
+    let finChartRevInstance = null;
+    let finChartExpInstance = null;
+    let finChartNetInstance = null;
+
+    function getLocalExpensesList() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(EXPENSES_STORAGE_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveLocalExpensesList(list) {
+      expensesCache = Array.isArray(list) ? list : [];
+      try {
+        localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify(expensesCache));
+      } catch (_e) {}
+    }
+
+    async function syncExpensesToCloud() {
+      if (!currentUser?.id) return;
+      try {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(expensesCache))));
+        const existing = (state.attachments || []).find(a => a.categoria === 'Despesas Sync');
+        const targetPatientId = state.patients?.[0]?.id || null;
+        if (!targetPatientId) return;
+        const fileName = `EXPENSES_SYNC_${encoded}`;
+        if (existing?.id) {
+          await sb.from('anexos_paciente').update({ nome_arquivo: fileName }).eq('id', existing.id);
+        } else {
+          await sb.from('anexos_paciente').insert({
+            user_id: currentUser.id,
+            paciente_id: targetPatientId,
+            nome_arquivo: fileName,
+            caminho_storage: 'sync://expenses',
+            categoria: 'Despesas Sync'
+          });
+        }
+      } catch (_e) {}
+    }
+
+    function loadExpensesFromCloudOrLocal() {
+      const localList = getLocalExpensesList();
+      try {
+        const syncRow = (state.attachments || []).find(a => a.categoria === 'Despesas Sync' && String(a.nome_arquivo || '').startsWith('EXPENSES_SYNC_'));
+        if (syncRow) {
+          const rawB64 = String(syncRow.nome_arquivo || '').replace(/^EXPENSES_SYNC_/, '');
+          const jsonStr = decodeURIComponent(escape(atob(rawB64)));
+          const parsed = JSON.parse(jsonStr);
+          if (Array.isArray(parsed)) {
+            expensesCache = parsed;
+            localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify(parsed));
+            return expensesCache;
+          }
+        }
+      } catch (_e) {}
+      expensesCache = localList;
+      return expensesCache;
+    }
+
+    function addMonthsToDateISO(baseDateISO, monthsToAdd) {
+      const parts = String(baseDateISO || toLocalDateISO(new Date())).split('-');
+      const y = Number(parts[0]);
+      const m = Number(parts[1]) - 1;
+      const d = Number(parts[2] || 1);
+      const targetYear = y + Math.floor((m + monthsToAdd) / 12);
+      const targetMonth = ((m + monthsToAdd) % 12 + 12) % 12;
+      const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const dt = new Date(targetYear, targetMonth, Math.min(d, maxDay), 12, 0, 0);
+      return toLocalDateISO(dt);
+    }
+
+    function onExpenseTypeChange() {
+      const tipo = document.getElementById('exp-tipo')?.value || '';
+      const descEl = document.getElementById('exp-desc');
+      if (tipo === 'Outros' && descEl) {
+        descEl.focus();
+      }
+    }
+
+    function toggleExpenseRepeatMonths() {
+      const checked = Boolean(document.getElementById('exp-repeat-chk')?.checked);
+      const box = document.getElementById('exp-repeat-months-box');
+      if (box) box.classList.toggle('hidden', !checked);
+    }
+
+    function openExpenseModal(expenseId = null) {
+      document.getElementById('expense-form').reset();
+      const exp = expenseId ? expensesCache.find(x => x.id === expenseId) : null;
+      document.getElementById('exp-id').value = exp?.id || '';
+      document.getElementById('exp-series-id').value = exp?.seriesId || '';
+      document.getElementById('expense-modal-title').textContent = exp ? 'Editar Despesa' : 'Lançar Despesa';
+
+      const repeatSec = document.getElementById('exp-repeat-section');
+      const repeatChk = document.getElementById('exp-repeat-chk');
+      const repeatBox = document.getElementById('exp-repeat-months-box');
+
+      if (exp) {
+        document.getElementById('exp-tipo').value = exp.tipo || 'Outros';
+        document.getElementById('exp-desc').value = exp.descricao || '';
+        document.getElementById('exp-valor').value = Number(exp.valor || 0);
+        document.getElementById('exp-data').value = exp.data || toLocalDateISO(new Date());
+        if (repeatSec) repeatSec.classList.add('hidden');
+      } else {
+        document.getElementById('exp-tipo').value = 'Aluguel';
+        document.getElementById('exp-desc').value = '';
+        document.getElementById('exp-valor').value = '';
+        const filterYM = document.getElementById('fin-filter-month')?.value;
+        document.getElementById('exp-data').value = filterYM ? `${filterYM}-05` : toLocalDateISO(new Date());
+        if (repeatSec) repeatSec.classList.remove('hidden');
+        if (repeatChk) repeatChk.checked = false;
+        if (repeatBox) repeatBox.classList.add('hidden');
+      }
+      openModal('expense-modal');
+    }
+
+    document.getElementById('expense-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('exp-id').value;
+      const seriesId = document.getElementById('exp-series-id').value;
+      const tipo = document.getElementById('exp-tipo').value || 'Outros';
+      const descricao = document.getElementById('exp-desc').value.trim();
+      const valor = Number(document.getElementById('exp-valor').value || 0);
+      const dataISO = document.getElementById('exp-data').value || toLocalDateISO(new Date());
+
+      if (!(valor > 0)) {
+        return showToast('Informe um valor maior que zero para a despesa.');
+      }
+
+      if (id) {
+        const existing = expensesCache.find(x => x.id === id);
+        const hasFutureSiblings = Boolean(
+          existing?.seriesId &&
+          expensesCache.some(x => x.seriesId === existing.seriesId && x.id !== existing.id && (x.data || '') >= (existing.data || ''))
+        );
+
+        if (hasFutureSiblings) {
+          pendingRecurringExpenseEdit = {
+            id,
+            seriesId: existing.seriesId,
+            baseDate: existing.data,
+            newData: { tipo, descricao, valor, data: dataISO }
+          };
+          closeModal('expense-modal');
+          openModal('expense-recurrence-scope-modal');
+          return;
+        }
+
+        const updated = expensesCache.map(x => x.id === id ? { ...x, tipo, descricao, valor, data: dataISO } : x);
+        saveLocalExpensesList(updated);
+        await syncExpensesToCloud();
+        closeModal('expense-modal');
+        showToast('Despesa atualizada!');
+        renderFinance();
+        return;
+      }
+
+      const isRepeat = Boolean(document.getElementById('exp-repeat-chk')?.checked);
+      const totalMonths = isRepeat ? Math.min(60, Math.max(2, Number(document.getElementById('exp-repeat-months')?.value || 2))) : 1;
+      const newSeriesId = totalMonths > 1 ? `ser_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` : null;
+
+      const createdItems = [];
+      for (let i = 0; i < totalMonths; i++) {
+        const itemDate = addMonthsToDateISO(dataISO, i);
+        createdItems.push({
+          id: `exp_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          seriesId: newSeriesId,
+          installmentIndex: totalMonths > 1 ? i + 1 : null,
+          installmentTotal: totalMonths > 1 ? totalMonths : null,
+          tipo,
+          descricao,
+          valor,
+          data: itemDate
+        });
+      }
+
+      saveLocalExpensesList([...expensesCache, ...createdItems]);
+      await syncExpensesToCloud();
+      closeModal('expense-modal');
+      showToast(totalMonths > 1 ? `Despesa lançada para ${totalMonths} meses!` : 'Despesa lançada!');
+      renderFinance();
+    });
+
+    async function confirmRecurringExpenseEditScope(scope) {
+      const edit = pendingRecurringExpenseEdit;
+      pendingRecurringExpenseEdit = null;
+      closeModal('expense-recurrence-scope-modal');
+      if (!edit) return;
+
+      const { id, seriesId, baseDate, newData } = edit;
+      const updated = expensesCache.map(item => {
+        if (item.id === id) {
+          return { ...item, tipo: newData.tipo, descricao: newData.descricao, valor: newData.valor, data: newData.data };
+        }
+        if (scope === 'from_here_on' && item.seriesId === seriesId && (item.data || '') > (baseDate || '')) {
+          return { ...item, tipo: newData.tipo, descricao: newData.descricao, valor: newData.valor };
+        }
+        return item;
+      });
+
+      saveLocalExpensesList(updated);
+      await syncExpensesToCloud();
+      showToast(scope === 'from_here_on' ? 'Despesa atualizada deste mês em diante!' : 'Despesa atualizada somente para este mês!');
+      renderFinance();
+    }
+
+    async function deleteExpenseItem(id) {
+      const backup = expensesCache.find(x => x.id === id);
+      if (!backup) return;
+      saveLocalExpensesList(expensesCache.filter(x => x.id !== id));
+      renderFinance();
+
+      showToast('Despesa removida.', {
+        onUndo: async () => {
+          saveLocalExpensesList([...expensesCache, backup]);
+          renderFinance();
+          showToast('Despesa restaurada!');
+        },
+        onCommit: async () => {
+          await syncExpensesToCloud();
+        }
+      });
+    }
+
+    function renderExpensesSection(activeYM) {
+      const listEl = document.getElementById('fin-expenses-list');
+      const badgeEl = document.getElementById('fin-exp-month-total-badge');
+      if (!listEl) return;
+
+      const allExpenses = loadExpensesFromCloudOrLocal();
+      const filtered = allExpenses
+        .filter(e => !activeYM || String(e.data || '').startsWith(activeYM))
+        .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+
+      const sumMonth = filtered.reduce((acc, e) => acc + Number(e.valor || 0), 0);
+      if (badgeEl) badgeEl.textContent = `${fmtBRL(sumMonth)} no período`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="py-3 text-slate-400">Nenhuma despesa lançada para este período.</p>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(e => {
+        const dtBR = e.data ? fmtDate(e.data) : '—';
+        const recBadge = e.installmentTotal
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Recorrente (${e.installmentIndex}/${e.installmentTotal})</span>`
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800">Mês avulso</span>';
+
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 px-2 rounded-lg">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-900">${escapeHtml(e.tipo || 'Despesa')}</span>
+                ${e.descricao ? `<span class="text-slate-600">— ${escapeHtml(e.descricao)}</span>` : ''}
+                ${recBadge}
+              </div>
+              <div class="text-[11px] text-slate-400">Data: ${escapeHtml(dtBR)}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-bold text-rose-700">${fmtBRL(e.valor)}</span>
+              <button type="button" onclick="openExpenseModal('${escapeAttr(e.id)}')" class="font-semibold text-fuchsia-700 hover:underline cursor-pointer">Editar</button>
+              <button type="button" onclick="deleteExpenseItem('${escapeAttr(e.id)}')" class="font-semibold text-red-600 hover:underline cursor-pointer">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function shiftFinanceChartWindow(deltaMonths) {
+      financeChartOffsetMonths = Math.min(0, financeChartOffsetMonths + deltaMonths);
+      renderFinanceCharts();
+    }
+
+    function attachHorizontalDragToChart(wrapperId) {
+      const wrap = document.getElementById(wrapperId);
+      if (!wrap || wrap.dataset.dragBound) return;
+      wrap.dataset.dragBound = '1';
+      let startX = null;
+      let dragging = false;
+
+      wrap.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+        dragging = true;
+      });
+      wrap.addEventListener('pointerup', (e) => {
+        if (!dragging || startX === null) return;
+        const diff = e.clientX - startX;
+        dragging = false;
+        startX = null;
+        if (Math.abs(diff) > 35) {
+          // Arrastar para a direita puxa meses mais antigos (offset negativo); arrastar para a esquerda avança para meses recentes
+          const step = diff > 0 ? -3 : 3;
+          shiftFinanceChartWindow(step);
+        }
+      });
+      wrap.addEventListener('pointercancel', () => {
+        dragging = false;
+        startX = null;
+      });
+    }
+
+    let finChartPinnedDetail = false;
+
+    function hideFinanceChartDetailBox() {
+      finChartPinnedDetail = false;
+      const box = document.getElementById('fin-chart-detail-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    function computeRevenueBreakdownForMonth(ym) {
+      const paidItems = (state.finance || []).filter(f => {
+        if (f.status !== 'pago') return false;
+        const pagYM = (f.data_pagamento || f.data_vencimento || '').slice(0, 7);
+        return pagYM === ym;
+      });
+
+      let presenteCount = 0;
+      let presenteTotal = 0;
+      let faltaCancelCobradoCount = 0;
+      let faltaCancelCobradoTotal = 0;
+      let outrosCount = 0;
+      let outrosTotal = 0;
+      const outrosLabels = [];
+
+      for (const f of paidItems) {
+        const val = Number(f.valor || 0);
+        const ses = resolveSessionForFinanceItem(f);
+        const stNorm = String(ses?.status || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
+        const descNorm = String(f.descricao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+        if (stNorm === 'paciente_presente' || stNorm === 'realizada' || descNorm.includes('paciente presente') || descNorm.includes('sessao realizada')) {
+          presenteCount++;
+          presenteTotal += val;
+        } else if (
+          stNorm === 'falta_nao_justificada' ||
+          stNorm === 'falta_cobrada' ||
+          stNorm === 'cancelamento_cobrado' ||
+          descNorm.includes('falta') ||
+          descNorm.includes('cancelamento cobrado')
+        ) {
+          faltaCancelCobradoCount++;
+          faltaCancelCobradoTotal += val;
+        } else if (ses) {
+          // Sessão vinculada com outro status cobrável
+          presenteCount++;
+          presenteTotal += val;
+        } else {
+          // Lançamentos avulsos sem sessão vinculada (ex.: curso, aula, supervisão, palestra, pacote extra)
+          outrosCount++;
+          outrosTotal += val;
+          if (f.descricao) outrosLabels.push(f.descricao);
+        }
+      }
+
+      const totalSessoesCobradas = presenteCount + faltaCancelCobradoCount;
+      const totalGeral = Number((presenteTotal + faltaCancelCobradoTotal + outrosTotal).toFixed(2));
+
+      return {
+        totalGeral,
+        totalSessoesCobradas,
+        presenteCount,
+        presenteTotal,
+        faltaCancelCobradoCount,
+        faltaCancelCobradoTotal,
+        outrosCount,
+        outrosTotal,
+        outrosLabels
+      };
+    }
+
+    function computeExpensesBreakdownForMonth(ym) {
+      const allExpenses = loadExpensesFromCloudOrLocal();
+      const monthItems = allExpenses.filter(e => String(e.data || '').startsWith(ym));
+      const byCategory = new Map();
+      let totalGeral = 0;
+
+      for (const e of monthItems) {
+        const cat = (e.tipo || 'Outros').trim();
+        const val = Number(e.valor || 0);
+        totalGeral += val;
+        if (!byCategory.has(cat)) {
+          byCategory.set(cat, { category: cat, count: 0, total: 0, items: [] });
+        }
+        const entry = byCategory.get(cat);
+        entry.count += 1;
+        entry.total += val;
+        if (e.descricao) entry.items.push(e.descricao);
+      }
+
+      const categories = Array.from(byCategory.values()).sort((a, b) => b.total - a.total);
+      return { totalGeral: Number(totalGeral.toFixed(2)), categories };
+    }
+
+    function showFinanceChartDetail(chartType, monthObj, pin = false) {
+      const box = document.getElementById('fin-chart-detail-box');
+      const titleEl = document.getElementById('fin-chart-detail-title');
+      const bodyEl = document.getElementById('fin-chart-detail-body');
+      if (!box || !titleEl || !bodyEl || !monthObj) return;
+
+      if (pin) finChartPinnedDetail = true;
+
+      const fullMonthLabel = new Date(`${monthObj.ym}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const capMonth = fullMonthLabel.charAt(0).toUpperCase() + fullMonthLabel.slice(1);
+
+      if (chartType === 'revenue') {
+        const rev = computeRevenueBreakdownForMonth(monthObj.ym);
+        titleEl.textContent = `Resumo de Receitas — ${capMonth} (${fmtBRL(rev.totalGeral)})`;
+        const outrosDetail = rev.outrosLabels.length ? ` (${rev.outrosLabels.slice(0, 3).map(escapeHtml).join(', ')}${rev.outrosLabels.length > 3 ? '...' : ''})` : '';
+        bodyEl.innerHTML = `
+          <div class="font-semibold text-slate-900">
+            Total de sessões cobradas no mês: <span class="text-emerald-700">${rev.totalSessoesCobradas}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div class="rounded-lg bg-white border border-emerald-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Realmente realizadas (Paciente presente)</div>
+              <div class="font-bold text-slate-900 mt-0.5">${rev.presenteCount} sessão(ões) • <span class="text-emerald-700">${fmtBRL(rev.presenteTotal)}</span></div>
+            </div>
+            <div class="rounded-lg bg-white border border-amber-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Falta cobrada ou Cancelamento cobrado</div>
+              <div class="font-bold text-slate-900 mt-0.5">${rev.faltaCancelCobradoCount} sessão(ões) • <span class="text-amber-700">${fmtBRL(rev.faltaCancelCobradoTotal)}</span></div>
+            </div>
+            <div class="rounded-lg bg-white border border-fuchsia-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Outros (curso, aula, avulsos)</div>
+              <div class="font-bold text-slate-900 mt-0.5">${rev.outrosCount} lançamento(s) • <span class="text-fuchsia-800">${fmtBRL(rev.outrosTotal)}</span></div>
+              ${outrosDetail ? `<div class="text-[10px] text-slate-500 mt-0.5 truncate">${outrosDetail}</div>` : ''}
+            </div>
+          </div>
+        `;
+      } else if (chartType === 'expenses') {
+        const exp = computeExpensesBreakdownForMonth(monthObj.ym);
+        titleEl.textContent = `Resumo de Despesas por Categoria — ${capMonth} (${fmtBRL(exp.totalGeral)})`;
+        if (!exp.categories.length) {
+          bodyEl.innerHTML = '<p class="text-slate-500">Nenhuma despesa lançada neste mês.</p>';
+        } else {
+          bodyEl.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">
+              ${exp.categories.map(c => `
+                <div class="rounded-lg bg-white border border-rose-200 p-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${escapeHtml(c.category)}</div>
+                    ${c.items.length ? `<div class="text-[10px] text-slate-500 truncate">${escapeHtml(c.items.join(', '))}</div>` : ''}
+                  </div>
+                  <span class="font-bold text-rose-700 whitespace-nowrap shrink-0">${fmtBRL(c.total)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+      } else {
+        const rev = computeRevenueBreakdownForMonth(monthObj.ym);
+        const exp = computeExpensesBreakdownForMonth(monthObj.ym);
+        const net = Number((rev.totalGeral - exp.totalGeral).toFixed(2));
+        titleEl.textContent = `Resultado Final — ${capMonth} (${fmtBRL(net)})`;
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div class="rounded-lg bg-white border border-emerald-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Total Receitas</div>
+              <div class="font-bold text-emerald-700 mt-0.5">${fmtBRL(rev.totalGeral)} (${rev.totalSessoesCobradas} sessões + ${rev.outrosCount} outros)</div>
+            </div>
+            <div class="rounded-lg bg-white border border-rose-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Total Despesas</div>
+              <div class="font-bold text-rose-700 mt-0.5">${fmtBRL(exp.totalGeral)} (${exp.categories.length} categoria(s))</div>
+            </div>
+            <div class="rounded-lg bg-white border border-fuchsia-200 p-2.5">
+              <div class="text-[11px] text-slate-500">Saldo Líquido</div>
+              <div class="font-bold ${net >= 0 ? 'text-fuchsia-800' : 'text-red-700'} mt-0.5">${fmtBRL(net)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      box.classList.remove('hidden');
+    }
+
+    function renderFinanceCharts() {
+      const revCanvas = document.getElementById('fin-chart-revenue');
+      const expCanvas = document.getElementById('fin-chart-expenses');
+      const netCanvas = document.getElementById('fin-chart-net');
+      if (!revCanvas || !expCanvas || !netCanvas || typeof Chart === 'undefined') return;
+
+      attachHorizontalDragToChart('fin-chart-rev-wrap');
+      attachHorizontalDragToChart('fin-chart-exp-wrap');
+      attachHorizontalDragToChart('fin-chart-net-wrap');
+
+      const now = new Date();
+      const monthsList = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i + financeChartOffsetMonths, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', '');
+        monthsList.push({ ym, label });
+      }
+
+      const rangeLabelEl = document.getElementById('fin-charts-range-label');
+      if (rangeLabelEl && monthsList.length) {
+        rangeLabelEl.textContent = `${monthsList[0].label} — ${monthsList[monthsList.length - 1].label}`;
+      }
+      const nextBtn = document.getElementById('btn-fin-chart-next');
+      if (nextBtn) nextBtn.disabled = financeChartOffsetMonths >= 0;
+
+      const revData = monthsList.map(({ ym }) => computeRevenueBreakdownForMonth(ym).totalGeral);
+      const expData = monthsList.map(({ ym }) => computeExpensesBreakdownForMonth(ym).totalGeral);
+      const netData = monthsList.map((_, idx) => Number((revData[idx] - expData[idx]).toFixed(2)));
+
+      const sum12Rev = revData.reduce((a, b) => a + b, 0);
+      const sum12Exp = expData.reduce((a, b) => a + b, 0);
+      const sum12Net = netData.reduce((a, b) => a + b, 0);
+
+      const revTotEl = document.getElementById('fin-chart-rev-total');
+      const expTotEl = document.getElementById('fin-chart-exp-total');
+      const netTotEl = document.getElementById('fin-chart-net-total');
+      if (revTotEl) revTotEl.textContent = fmtBRL(sum12Rev);
+      if (expTotEl) expTotEl.textContent = fmtBRL(sum12Exp);
+      if (netTotEl) netTotEl.textContent = fmtBRL(sum12Net);
+
+      const labels = monthsList.map(m => m.label);
+      const buildChartOptions = (chartType) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        onHover: (_event, elements) => {
+          if (elements && elements.length > 0) {
+            const idx = elements[0].index;
+            if (monthsList[idx]) {
+              showFinanceChartDetail(chartType, monthsList[idx], false);
+            }
+          }
+        },
+        onClick: (_event, elements) => {
+          if (elements && elements.length > 0) {
+            const idx = elements[0].index;
+            if (monthsList[idx]) {
+              showFinanceChartDetail(chartType, monthsList[idx], true);
+            }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${fmtBRL(ctx.parsed.y || 0)} (clique p/ detalhar)`
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: {
+            ticks: {
+              font: { size: 10 },
+              callback: (v) => 'R$ ' + Number(v).toLocaleString('pt-BR')
+            }
+          }
+        }
+      });
+
+      if (finChartRevInstance) finChartRevInstance.destroy();
+      finChartRevInstance = new Chart(revCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Faturamento',
+            data: revData,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.14)',
+            tension: 0.25,
+            fill: true,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: buildChartOptions('revenue')
+      });
+
+      if (finChartExpInstance) finChartExpInstance.destroy();
+      finChartExpInstance = new Chart(expCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Despesas',
+            data: expData,
+            borderColor: '#e11d48',
+            backgroundColor: 'rgba(225, 29, 72, 0.14)',
+            tension: 0.25,
+            fill: true,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: buildChartOptions('expenses')
+      });
+
+      if (finChartNetInstance) finChartNetInstance.destroy();
+      finChartNetInstance = new Chart(netCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Resultado Líquido',
+            data: netData,
+            borderColor: '#a21caf',
+            backgroundColor: 'rgba(162, 28, 175, 0.14)',
+            tension: 0.25,
+            fill: true,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: buildChartOptions('net')
+      });
+    }
+
     function exportIRCSV() {
       const paidList = getFilteredFinance().filter(f => f.status === 'pago');
       if (!paidList.length) return showToast('Nenhum recebimento pago no período selecionado.');
 
       const header = ['Data Pagamento', 'Paciente', 'CPF', 'Descricao', 'Forma Pagamento', 'Valor'];
+      const csvCell = (val) => {
+        const s = String(val ?? '');
+        const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
       const rows = paidList.map(f => {
         const p = getPatient(f.paciente_id);
         return [
-          fmtDate(f.data_pagamento || f.data_vencimento),
-          `"${(p?.nome_completo || '').replace(/"/g, '""')}"`,
-          `"${formatCPFValue(p?.cpf || '')}"`,
-          `"${(f.descricao || '').replace(/"/g, '""')}"`,
-          `"${f.forma_pagamento || ''}"`,
-          Number(f.valor || 0).toFixed(2).replace('.', ',')
+          csvCell(fmtDate(f.data_pagamento || f.data_vencimento)),
+          csvCell(p?.nome_completo || ''),
+          csvCell(formatCPFValue(p?.cpf || '')),
+          csvCell(f.descricao || ''),
+          csvCell(f.forma_pagamento || ''),
+          csvCell(Number(f.valor || 0).toFixed(2).replace('.', ','))
         ].join(';');
       });
 
@@ -7743,11 +8711,46 @@ ${buildLetterheadHeaderHTML(cfg)}
       window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
-    // LINK E TELA PÚBLICA DE CADASTRO DO PACIENTE
+    // LINK E TELA PÚBLICA DE CADASTRO DO PACIENTE (TOKEN OPACO SEM EXPOR UUID NA URL)
+    const PUBLIC_INVITE_MAP_KEY = 'anota_psi_invite_tokens_map';
+
+    function getOrCreateInviteTokenForPractitioner(userId) {
+      if (!userId) return '';
+      try {
+        const raw = JSON.parse(localStorage.getItem(PUBLIC_INVITE_MAP_KEY) || '{}');
+        for (const [tok, uid] of Object.entries(raw)) {
+          if (uid === userId && tok) return tok;
+        }
+        const bytes = new Uint8Array(12);
+        if (window.crypto?.getRandomValues) {
+          window.crypto.getRandomValues(bytes);
+        } else {
+          for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        }
+        const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        raw[token] = userId;
+        localStorage.setItem(PUBLIC_INVITE_MAP_KEY, JSON.stringify(raw));
+        return token;
+      } catch (_e) {
+        return '';
+      }
+    }
+
+    function resolvePractitionerIdFromInviteToken(token) {
+      if (!token) return null;
+      try {
+        const raw = JSON.parse(localStorage.getItem(PUBLIC_INVITE_MAP_KEY) || '{}');
+        return raw?.[token] || null;
+      } catch (_e) {
+        return null;
+      }
+    }
+
     function getPatientRegistrationUrl() {
       const base = window.location.href.split('?')[0].split('#')[0];
-      const uid = currentUser?.id ? `&prof=${encodeURIComponent(currentUser.id)}` : '';
-      return `${base}?cadastro=1${uid}`;
+      const token = currentUser?.id ? getOrCreateInviteTokenForPractitioner(currentUser.id) : '';
+      const invParam = token ? `&convite=${encodeURIComponent(token)}` : '';
+      return `${base}?cadastro=1${invParam}`;
     }
 
     async function copyPatientRegistrationLink() {
@@ -7756,10 +8759,9 @@ ${buildLetterheadHeaderHTML(cfg)}
         await navigator.clipboard.writeText(link);
         showToast('Link de cadastro copiado para enviar ao paciente!');
       } catch (_e) {
-        prompt('Copie o link de cadastro para enviar ao paciente:', link);
+        showToast('Não foi possível copiar automaticamente. Copie o link pela barra de endereços.');
       }
     }
-
     function isPublicRegistrationMode() {
       const params = new URLSearchParams(window.location.search);
       return params.get('cadastro') === '1';
@@ -7779,7 +8781,8 @@ ${buildLetterheadHeaderHTML(cfg)}
       fb.classList.remove('hidden', 'text-red-600', 'text-emerald-700');
 
       const params = new URLSearchParams(window.location.search);
-      const profId = params.get('prof') || currentUser?.id || null;
+      const inviteToken = params.get('convite') || '';
+      const profId = resolvePractitionerIdFromInviteToken(inviteToken) || currentUser?.id || null;
 
       const payload = {
         nome_completo: document.getElementById('pub-nome').value.trim(),

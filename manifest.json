@@ -1,11 +1,14 @@
 {
-  "name": "Anotaí Psi",
+  "name": "Anotaí Psi — Gestão Psicológica",
   "short_name": "Anotaí Psi",
-  "start_url": "/clinicaerica/",
-  "scope": "/clinicaerica/",
+  "description": "Gestão clínica, agenda, prontuário, financeiro e NFS-e para consultórios psicológicos.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#a21caf",
+  "orientation": "portrait-primary",
+  "background_color": "#fdf4ff",
   "theme_color": "#a21caf",
+  "lang": "pt-BR",
   "icons": [
     {
       "src": "icon.svg",
